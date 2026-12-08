@@ -336,6 +336,12 @@ dialog::backdrop{background:rgb(19 37 74/.45)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid .full{grid-column:1/-1}
 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}.acts .sp{margin-right:auto}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink)}.chk input{width:auto;margin-top:3px}
+.mapbox{height:300px;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:8px;background:#e9eef0}.mapbox.big{height:min(68vh,620px);margin-top:10px}
+.lsrch{display:flex;gap:8px}.lsrch input{flex:1}.lres{display:flex;flex-direction:column;gap:4px;margin-top:6px}.lres:empty{display:none}.lres button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;font:inherit;font-size:13.5px;cursor:pointer}.lres button:hover{background:var(--soft)}
+.lfoot{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;flex-wrap:wrap}.lfoot small{font-size:12.5px}
+.mlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.mlegend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px #ccc}.mlegend i.lead{background:#fff;border:2px solid #b8913a;box-shadow:none}
+.pinic{background:none;border:0}.pinic svg{filter:drop-shadow(0 2px 3px rgb(0 0 0/.3))}
+.leaflet-popup-content{font:13.5px/1.45 Inter,system-ui,sans-serif}
 .paym{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.paym .chip{font-size:12px}
 .fbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft)}.fbox .subg{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.fbox .optrow label{background:#fff}
 .notes{max-height:200px;overflow:auto;margin:8px 0}.notes p{margin:0 0 8px;padding:9px 11px;background:var(--soft);border-radius:10px;font-size:14px}
@@ -404,6 +410,40 @@ const barterList=(types,note)=>[...(types||[]),note].filter(Boolean).join(', ');
 const lBarter=l=>l.accepts_barter?barterList(l.barter_types,l.barter_note)||'тохиролцоно':null;
 const payTxt=l=>[l.accepts_cash!==false?'бэлэн':null,l.loan_ok?'банкны зээл':null,l.accepts_barter?'бартер ('+lBarter(l)+')':null].filter(Boolean).join(', ');
 const leadPayTxt=l=>(l.pay_methods||[]).map(k=>k==='loan'?'Банкны зээл'+(l.down_payment?` (урьдчилгаа ${sat(l.down_payment)})`:''):k==='barter'?'Бартер'+(barterList(l.barter_offer,l.barter_note)?`: ${barterList(l.barter_offer,l.barter_note)}`:''):PAYM[k]).join(' · ');
+/* ---------- Газрын зураг: OpenStreetMap + Leaflet (үнэгүй, түлхүүр шаардахгүй) ---------- */
+let LFp=null;
+const loadLF=()=>LFp??=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+  const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';sc.onload=()=>ok(window.L);sc.onerror=()=>{LFp=null;no(new Error('Газрын зураг ачаалж чадсангүй. Интернэтээ шалгана уу.'));};document.head.appendChild(sc);});
+const UB=[47.918,106.917];
+const DCENT={'Хан-Уул':[47.886,106.905],'Сүхбаатар':[47.935,106.92],'Баянзүрх':[47.915,106.975],'Баянгол':[47.915,106.865],'Чингэлтэй':[47.94,106.9],'Сонгинохайрхан':[47.92,106.8],'Налайх':[47.752,107.255],'Багануур':[47.79,108.365]};
+const hasLoc=l=>l&&l.lat!=null&&l.lng!=null;
+const gmap=(lat,lng)=>`https://maps.google.com/?q=${(+lat).toFixed(6)},${(+lng).toFixed(6)}`;
+const kmBetween=(a,b,c,d)=>{const r=x=>x*Math.PI/180;const h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h));};
+const fmtKm=k=>k<1?Math.round(k*1000/10)*10+' м':k.toFixed(1)+' км';
+function newMap(el,center,zoom){const L=window.L;const m=L.map(el).setView(center,zoom);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m);return m;}
+// Хаяг, хотхоноор хайх (OpenStreetMap Nominatim, зөвхөн Монгол)
+async function geoSearch(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=mn&accept-language=mn&limit=6&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('Хайлт ажилласангүй, дахин оролдоно уу');return r.json();}
+const locHTML=(lbl,hint)=>`<div class="full fbox"><label>${lbl} <span class="muted" style="font-weight:400">(заавал биш)</span></label>
+  <div class="lsrch"><input id="locQ" placeholder="Хотхон, байр, гудамжаар хайх: жишээ нь Зайсан, 13-р хороолол" autocomplete="off"><button type="button" class="btn sm" id="locGo">${I('search')}Хайх</button></div>
+  <div class="lres" id="locRes"></div><div class="mapbox" id="locMap"><div class="muted" style="padding:14px;font-size:13px">Газрын зураг ачаалж байна…</div></div>
+  <div class="lfoot"><small class="muted" id="locTxt">${hint}</small><button type="button" class="btn sm ghost" id="locClr" hidden>Байршил арилгах</button></div></div>`;
+// Байршил сонгогч: зураг дээр дарж эсвэл хайж тэмдэглэнэ, тэмдгийг чирж засна
+async function locPicker(init,center,onSet){let L;try{L=await loadLF();}catch(e){$('#locMap').innerHTML=`<div class="err" style="padding:12px">${esc(e.message)}</div>`;return null;}
+  const box=$('#locMap');if(!box)return null;box.innerHTML='';
+  let pt=init&&init[0]!=null?[+init[0],+init[1]]:null;const m=newMap(box,pt||center||UB,pt?16:center?13:12);let mk=null;
+  const show=()=>{$('#locTxt').innerHTML=pt?`Тэмдэглэсэн: ${pt[0].toFixed(5)}, ${pt[1].toFixed(5)} · <a href="${gmap(pt[0],pt[1])}" target="_blank" rel="noopener">Google Maps-д нээх</a> · Тэмдгийг чирж засна`:'Газрын зураг дээр байрны байрлал дээр дарж тэмдэглэнэ үү';$('#locClr').hidden=!pt;};
+  const set=(ll,pan)=>{pt=[+(+ll[0]).toFixed(6),+(+ll[1]).toFixed(6)];if(!mk){mk=L.marker(pt,{draggable:true,icon:L.divIcon({className:'pinic',html:'<svg viewBox="0 0 24 32" width="30" height="40"><path d="M12 31S2 19.5 2 11.5a10 10 0 0 1 20 0C22 19.5 12 31 12 31z" fill="#13254a" stroke="#fff" stroke-width="2"/><circle cx="12" cy="11.5" r="4" fill="#d9b45a"/></svg>',iconSize:[30,40],iconAnchor:[15,39]})}).addTo(m);mk.on('dragend',()=>{const p=mk.getLatLng();set([p.lat,p.lng]);});}else mk.setLatLng(pt);if(pan)m.setView(pt,Math.max(m.getZoom(),16));show();onSet(pt);};
+  if(pt)set(pt);else show();
+  m.on('click',e=>set([e.latlng.lat,e.latlng.lng]));
+  $('#locClr').onclick=()=>{pt=null;if(mk){m.removeLayer(mk);mk=null;}show();onSet(null);};
+  const search=async()=>{const q=$('#locQ').value.trim();if(q.length<2)return;$('#locRes').innerHTML='<span class="muted" style="font-size:13px">Хайж байна…</span>';
+    try{const rs=await geoSearch(q);$('#locRes').innerHTML=rs.length?rs.map((r,i)=>`<button type="button" data-gi="${i}">${esc(String(r.display_name).split(', ').slice(0,4).join(', '))}</button>`).join(''):'<span class="muted" style="font-size:13px">Олдсонгүй. Өөр нэрээр хайх, эсвэл зураг дээр шууд дарна уу.</span>';
+      $('#locRes').onclick=e=>{const b=e.target.closest('[data-gi]');if(!b)return;const r=rs[+b.dataset.gi];set([r.lat,r.lon],true);$('#locRes').innerHTML='';};}
+    catch(e){$('#locRes').innerHTML=`<span class="err">${esc(e.message)}</span>`;}};
+  $('#locGo').onclick=search;$('#locQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();}};
+  setTimeout(()=>m.invalidateSize(),120);return {map:m,center:c=>{if(!pt)m.setView(c,13);}};}
 // Худалдан авагчийн төлөх хэлбэрийг зар хүлээн авах эсэх
 const payFits=(ld,l)=>{const m=ld.pay_methods||[];if(!m.length)return true;
   return m.some(k=>k==='cash'?l.accepts_cash!==false:k==='loan'?!!l.loan_ok:k==='barter'?!!l.accepts_barter&&(!(ld.barter_offer||[]).length||!(l.barter_types||[]).length||ld.barter_offer.some(x=>l.barter_types.includes(x))):false);};
@@ -471,6 +511,8 @@ const P={home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 2
  up:'<path d="M12 20V9M7 14l5-5 5 5"/><path d="M5 4h14"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
  film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+ pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ map:'<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'};
 const I=(k,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
 
@@ -576,8 +618,8 @@ function renderNewPassword(){
     history.replaceState(null,'',location.pathname);boot().catch(fail);};
 }
 /* ---------- Бүтэц ---------- */
-const TABS=[['home','Өнөөдөр','home'],['tasks','Даалгавар','tasks'],['chats','Чат','chat'],['viewings','Хуанли','cal'],['leads','Худалдан авагч','users','Авагч'],['deals','Хэлцэл ба шимтгэл','coin','Хэлцэл'],['listings','Зар','bld'],['owners','Байр өмчлөгч','key','Өмчлөгч'],['reports','Тайлан','chart'],['tools','Тооцоолуур','calc'],['settings','Тохиргоо','gear'],['help','Заавар','help']];
-const NAVG=[['Өдөр тутам',['home','tasks','chats','viewings']],['Харилцагч',['owners','leads']],['Борлуулалт',['deals','listings']],['Шинжилгээ, хэрэгсэл',['reports','tools']],['',['settings','help']]];
+const TABS=[['home','Өнөөдөр','home'],['tasks','Даалгавар','tasks'],['chats','Чат','chat'],['viewings','Хуанли','cal'],['leads','Худалдан авагч','users','Авагч'],['deals','Хэлцэл ба шимтгэл','coin','Хэлцэл'],['listings','Зар','bld'],['map','Газрын зураг','map','Зураг'],['owners','Байр өмчлөгч','key','Өмчлөгч'],['reports','Тайлан','chart'],['tools','Тооцоолуур','calc'],['settings','Тохиргоо','gear'],['help','Заавар','help']];
+const NAVG=[['Өдөр тутам',['home','tasks','chats','viewings']],['Харилцагч',['owners','leads']],['Борлуулалт',['deals','listings','map']],['Шинжилгээ, хэрэгсэл',['reports','tools']],['',['settings','help']]];
 const MPRIM=['home','chats','leads','viewings'];
 const waitingConvs=()=>S.convs.filter(c=>c.state==='handover'&&S.last[c.conv_id]?.sender!=='agent');
 const reqViewings=()=>S.viewings.filter(v=>v.status==='requested'&&new Date(v.end_at)>new Date());
@@ -601,7 +643,7 @@ function render(){
   $('#nav').innerHTML=NAVG.map(([g,ks])=>`${g?`<div class="navg">${g}</div>`:'<div class="navg sp"></div>'}${ks.map(tb).join('')}`).join('')+`<button class="mmore ${MPRIM.includes(S.tab)?'':'on'}" data-more="1">${I('grid')}<span class="shl">Бусад</span>${moreBd?`<span class="bd">${moreBd}</span>`:''}</button>`;
   if(render.navOnly)return;
   $('#main').onclick=null;$('#main').onkeydown=null;
-  ({home:vHome,tasks:vTasks,chats:vChats,listings:vListings,leads:vLeads,viewings:vViewings,owners:vOwners,deals:vDeals,reports:vReports,tools:vTools,settings:vSettings,help:vHelp})[S.tab]();
+  ({home:vHome,tasks:vTasks,chats:vChats,listings:vListings,map:vMap,leads:vLeads,viewings:vViewings,owners:vOwners,deals:vDeals,reports:vReports,tools:vTools,settings:vSettings,help:vHelp})[S.tab]();
 }
 const lname=id=>S.listings.find(x=>x.listing_id===id)?.title||'Зар тодорхойгүй';
 const leadOf=id=>S.leads.find(x=>x.lead_id===id);
@@ -766,7 +808,7 @@ function vListings(){
    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(l.title)}</h3>${chip(LSTAT[l.status]||[l.status,''])}</div>
    <div class="muted" style="font-size:13px">${esc(l.district)}${l.address?' · '+esc(l.address):''}</div>
    <div class="price">${sat(l.price)}</div>
-   <div class="specs"><span class="chip navy" title="Постын коммент дээр энэ дугаарыг бичвэл мэдээлэл Messenger-ээр очно">№ ${l.code??'—'}</span><span class="chip">${l.rooms} өрөө</span><span class="chip">${l.area_m2} м²</span>${floorTxt(l)?`<span class="chip">${floorTxt(l)}</span>`:''}${condTxt(l)?`<span class="chip">${esc(condTxt(l))}</span>`:''}${l.loan_ok?'<span class="chip ok">Зээл болно</span>':''}${l.accepts_barter?`<span class="chip info" title="Бартерт авна: ${esc(lBarter(l))}">Бартер: ${esc(lBarter(l))}</span>`:''}${l.certificate_ready?'<span class="chip ok">Гэрчилгээ бэлэн</span>':''}</div>
+   <div class="specs"><span class="chip navy" title="Постын коммент дээр энэ дугаарыг бичвэл мэдээлэл Messenger-ээр очно">№ ${l.code??'—'}</span><span class="chip">${l.rooms} өрөө</span><span class="chip">${l.area_m2} м²</span>${floorTxt(l)?`<span class="chip">${floorTxt(l)}</span>`:''}${condTxt(l)?`<span class="chip">${esc(condTxt(l))}</span>`:''}${l.loan_ok?'<span class="chip ok">Зээл болно</span>':''}${l.accepts_barter?`<span class="chip info" title="Бартерт авна: ${esc(lBarter(l))}">Бартер: ${esc(lBarter(l))}</span>`:''}${l.certificate_ready?'<span class="chip ok">Гэрчилгээ бэлэн</span>':''}${hasLoc(l)?'<span class="chip" title="Газрын зураг дээр байршил тэмдэглэсэн">📍 Байршилтай</span>':''}</div>
    <div class="foot"><span title="AI туслах харилцагчид үнийг хэзээ хэлэх вэ">AI үнийг: <b>${p?RULE_S[p.rule]:'—'}</b></span>${(()=>{const fp=S.posts.find(x=>x.listing_id===l.listing_id&&x.channel==='facebook');return fp?`<span class="chip info">Facebook · ${md(fp.posted_at)}</span>`:`<span>${md(l.updated_at)} шинэчилсэн</span>`})()}</div>
    <div class="acts3"><button class="btn sm" data-send="${l.listing_id}">${I('send')}Харилцагчид илгээх</button><button class="btn sm ghost" data-cpc="${l.listing_id}">${I('copy')}Зураг хуулах</button></div></article>`}).join('')}</div>`:'<div class="empty">Шүүлтэд тохирох зар алга</div>'}`;
   const upd=(k,v)=>{S.f[k]=v;vListings();if(k==='q'){const i=$('#fq');i.focus();i.setSelectionRange(v.length,v.length);}};
@@ -776,6 +818,30 @@ function vListings(){
   const open=e=>{const b=e.target.closest('[data-send],[data-cpc]');if(b){e.stopPropagation();return b.dataset.send?sendDlg(+b.dataset.send):copyCard(+b.dataset.cpc,b);}
     const c=e.target.closest('.lst');if(c)listingDlg(+c.dataset.id);};
   $('.lg')?.addEventListener('click',open);$('.lg')?.addEventListener('keydown',e=>{if(e.key==='Enter')open(e);});
+}
+/* ---------- Бүх зарын газрын зураг ---------- */
+const MSTC={active:'#1f8a5b',reserved:'#c98a16',sold:'#13254a',archived:'#8a8478'};
+function vMap(){const f=S.mf||(S.mf={st:'open',leads:true});
+  const ls=S.listings.filter(l=>f.st==='open'?['active','reserved'].includes(l.status):f.st===''||l.status===f.st);
+  const on=ls.filter(hasLoc),off=ls.filter(l=>!hasLoc(l));const lds=S.leads.filter(l=>l.pref_lat!=null&&!isDone(l.stage));
+  $('#main').innerHTML=head('Газрын зураг','Зарууд газрын зураг дээр. Цэг дээр дарж зарын мэдээллийг харна. Байршлыг зар засах цонхонд тэмдэглэнэ.')+
+  `<div class="filters" style="grid-template-columns:minmax(0,260px) auto"><div><label for="mst">Төлөв</label><select id="mst"><option value="open" ${f.st==='open'?'selected':''}>Зарагдаж буй, захиалагдсан</option><option value="" ${f.st===''?'selected':''}>Бүгд</option>${Object.entries(LSTAT).map(([k,v])=>`<option value="${k}" ${f.st===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+   <div style="align-self:end"><label class="chk"><input type="checkbox" id="mld" ${f.leads?'checked':''}> Худалдан авагчдын хайж буй газар (${lds.length})</label></div></div>
+  <div class="mlegend">${Object.entries(LSTAT).map(([k,v])=>`<span><i style="background:${MSTC[k]}"></i>${v[0]}</span>`).join('')}<span><i class="lead"></i>Худалдан авагч хайж буй газар</span></div>
+  <div class="mapbox big" id="allMap"><div class="muted" style="padding:14px">Газрын зураг ачаалж байна…</div></div>
+  ${off.length?`<div class="card" style="margin-top:14px"><b>Байршил тэмдэглээгүй ${off.length} зар</b><div class="optrow" style="margin-top:8px">${off.map(l=>`<button class="btn sm" data-ol="${l.listing_id}">${I('pin')}${esc(l.title)}</button>`).join('')}</div></div>`:''}`;
+  $('#mst').onchange=e=>{f.st=e.target.value;vMap();};$('#mld').onchange=e=>{f.leads=e.target.checked;vMap();};
+  $('#main').onclick=e=>{const b=e.target.closest('[data-ol]');if(b)listingDlg(+b.dataset.ol);const c=e.target.closest('[data-old]');if(c)leadDlg(+c.dataset.old);};
+  loadLF().then(L=>{const box=$('#allMap');if(!box)return;box.innerHTML='';const m=newMap(box,UB,12);const pts=[];
+    on.forEach(l=>{const c=MSTC[l.status]||'#13254a';pts.push([+l.lat,+l.lng]);
+      L.circleMarker([+l.lat,+l.lng],{radius:9,color:'#fff',weight:2,fillColor:c,fillOpacity:.95}).addTo(m)
+       .bindPopup(`<b>${esc(l.title)}</b><br>№ ${l.code??'—'} · ${l.rooms} өрөө · ${l.area_m2} м²${floorTxt(l)?' · '+floorTxt(l):''}<br><b>${sat(l.price)}</b> · ${esc(LSTAT[l.status]?.[0]||'')}<br><small>${esc(payTxt(l))}</small><br><button class="btn sm" data-ol="${l.listing_id}" style="margin-top:6px">Зарыг нээх</button> <a href="${gmap(l.lat,l.lng)}" target="_blank" rel="noopener">Google Maps</a>`);});
+    if(f.leads)lds.forEach(ld=>{const c=[+ld.pref_lat,+ld.pref_lng];pts.push(c);
+      L.circle(c,{radius:(+ld.pref_radius_km||3)*1000,color:'#b8913a',weight:1.5,fillOpacity:.06,dashArray:'5 5'}).addTo(m);
+      L.circleMarker(c,{radius:6,color:'#b8913a',weight:2,fillColor:'#fff',fillOpacity:1}).addTo(m).bindPopup(`<b>${esc(ld.full_name||'Нэргүй худалдан авагч')}</b><br>${+ld.pref_radius_km||3} км дотор хайж байна${ld.budget?' · '+sat(ld.budget)+' хүртэл':''}<br><button class="btn sm" data-old="${ld.lead_id}" style="margin-top:6px">Нээх</button>`);});
+    if(pts.length)m.fitBounds(pts,{padding:[40,40],maxZoom:15});
+    box.addEventListener('click',e=>{const b=e.target.closest('[data-ol]');if(b){e.stopPropagation();listingDlg(+b.dataset.ol);}const c=e.target.closest('[data-old]');if(c){e.stopPropagation();leadDlg(+c.dataset.old);}});
+    setTimeout(()=>m.invalidateSize(),100);}).catch(e=>{$('#allMap').innerHTML=`<div class="err" style="padding:14px">${esc(e.message)}</div>`;});
 }
 function openDlg(html,wide=false){if(typeof DIRTY!=='undefined')DIRTY=false;$('#dlgBody').innerHTML=html;setTimeout(()=>typeof mntHints==='function'&&mntHints($('#dlgBody')),0);const d=$('#dlg');d.classList.toggle('wide',wide);$('#dlgBody').oninput=null;$('#dlgBody').onclick=null;if(!d.open)d.showModal();}
 const closeDlg=()=>$('#dlg').close();
@@ -817,10 +883,13 @@ function listingDlg(id){
     <input name="barter_note" value="${esc(l.barter_note)}" placeholder="Бусад, гараар бичих: жишээ нь хашаа байшин, 2015 оноос хойшхи машин" style="margin-top:8px"></div></div>
   <div class="full"><label>Төлбөрийн нэмэлт нөхцөл</label><input name="payment_terms" value="${esc(l.payment_terms)}" placeholder="Жишээ: Урьдчилгаа 30%, бэлэн төлбөрт үнэ буурна"></div>
   <div class="full"><label class="chk"><input type="checkbox" name="certificate_ready" ${l.certificate_ready?'checked':''}> Гэрчилгээ бэлэн</label></div>
+  ${locHTML('Байршил газрын зураг дээр','Газрын зураг дээр байрны байрлал дээр дарж тэмдэглэнэ үү')}
   <div class="full"><label>Байр өмчлөгч</label><select name="owner_id"><option value="">—</option>${S.owners.map(o=>`<option value="${o.owner_id}" ${l.owner_id===o.owner_id?'selected':''}>${esc(ownerLabel(o))}</option>`).join('')}</select></div>
   <div class="full"><label>Тайлбар</label><textarea name="description" rows="3">${esc(l.description)}</textarea></div></div>
   <div class="err" id="ferr"></div><div class="acts">${id?'<button type="button" class="btn del sp" id="dl">Устгах</button>':''}<button type="button" class="btn" id="cx">Болих</button><button class="btn pri">Хадгалах</button></div></form>`);
   $('#cx').onclick=closeDlg;
+  let LOC=hasLoc(l)?[+l.lat,+l.lng]:null;
+  locPicker(LOC,DCENT[l.district]||null,p=>{LOC=p;DIRTY=true;}).then(pk=>{if(pk)$('#lfm [name=district]').addEventListener('change',e=>pk.center(DCENT[e.target.value]||UB));});
   $('#lfm').addEventListener('change',e=>{const f=e.target.form||$('#lfm');const v=n=>f.querySelector(`[name="${n}"]:checked`)?.value;
     $('#cOld').hidden=v('condition')!=='old';$('#cNew').hidden=v('condition')!=='new';$('#cOcc').hidden=v('prev_occupied')!=='yes';$('#bBox').hidden=!f.accepts_barter.checked;});
   if(id){$('#phIn').onchange=async e=>{const all=[...e.target.files];const fs=all.filter(okImg);const bad=all.length-fs.length;
@@ -847,6 +916,7 @@ function listingDlg(id){
       owner_id:n('owner_id'),description:fd.get('description')||null,updated_at:new Date().toISOString(),agent_id:S.agent.agent_id};
     const cond=row.condition,po=fd.get('prev_occupied');
     row.built_year=cond==='old'?n('built_year'):null;row.prev_occupied=cond==='new'&&po?po==='yes':null;row.occupied_for=row.prev_occupied?(fd.get('occupied_for').trim()||null):null;
+    row.lat=LOC?LOC[0]:null;row.lng=LOC?LOC[1]:null;
     row.barter_types=row.accepts_barter?fd.getAll('barter_types'):[];row.barter_note=row.accepts_barter?(fd.get('barter_note').trim()||null):null;
     if(row.floor!=null&&row.building_floors&&row.floor>row.building_floors){$('#ferr').textContent=`${row.floor}-р давхар ${row.building_floors} давхар барилгаас өндөр байна. Шалгана уу.`;return;}
     if(!row.accepts_cash&&!row.loan_ok&&!row.accepts_barter){$('#ferr').textContent='Төлбөрийн хэлбэрээс дор хаяж нэгийг сонгоно уу.';return;}
@@ -878,6 +948,7 @@ function custText(l,lead){return [
   `💰 ${custPrice(l,lead)}`,
   `💳 Авах боломж: ${payTxt(l)}`,l.certificate_ready?'📄 Гэрчилгээ бэлэн':null,
   l.payment_terms?`ℹ️ ${l.payment_terms}`:null,
+  hasLoc(l)?`🗺 Байршил: ${gmap(l.lat,l.lng)}`:null,
   l.description?'\n'+String(l.description).slice(0,300):null,'',
   `Үзэх бол цагаа хэлээрэй. Утас: ${S.agent.phone||''}`,'🧪 Туршилтын зар (дипломын ажил)'].filter(x=>x!=null).join('\n');}
 async function makeCard(l){
@@ -1604,7 +1675,7 @@ function autoCaps(l){
   String(l.description||'').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean).forEach(x=>c.push(x));
   return c;
 }
-function fbText(l){return ['🧪 ТУРШИЛТ — бодит зар биш (дипломын ажил)','',l.title,`📍 ${l.district}${l.address?', '+l.address:''}`,`📐 ${l.rooms} өрөө · ${l.area_m2} м²${floorTxt(l)?' · '+floorTxt(l):''}`,`💰 ${priceText(l)}`,`💳 ${payTxt(l)}`,'','💬 Дэлгэрэнгүйг Messenger-ээр асуугаарай: https://m.me/1403309392874103'].join('\n');}
+function fbText(l){return ['🧪 ТУРШИЛТ — бодит зар биш (дипломын ажил)','',l.title,`📍 ${l.district}${l.address?', '+l.address:''}`,`📐 ${l.rooms} өрөө · ${l.area_m2} м²${floorTxt(l)?' · '+floorTxt(l):''}`,`💰 ${priceText(l)}`,`💳 ${payTxt(l)}`,...(hasLoc(l)?[`🗺 Байршил: ${gmap(l.lat,l.lng)}`]:[]),'','💬 Дэлгэрэнгүйг Messenger-ээр асуугаарай: https://m.me/1403309392874103'].join('\n');}
 
 // ---- Бичлэгийн хөдөлгүүр: canvas дээр кадр бүрийг зурна ----
 const RW=720,RH=1280,INTRO=2.6,SEG=3.0,OUTRO=3.4,FADE=.45;
@@ -1769,11 +1840,13 @@ async function reopenLead(id){const {error}=await sb.from('lead').update({stage:
   await sb.from('lead_note').insert({lead_id:id,body:'Худалдан авалтыг дахин нээсэн'});await refresh('Дахин нээлээ. "Ярилцсан" шатанд шилжлээ');}
 // Худалдан авагчийн дүүрэг, өрөө, төсөв, төлөх хэлбэрт тохирох зарууд
 function matchHTML(ld){
-  const ls=S.listings.filter(l=>l.status==='active'&&(!ld.district_pref||l.district===ld.district_pref)&&(!ld.rooms_pref||l.rooms===ld.rooms_pref)&&(!ld.budget||!l.price||l.price<=ld.budget*1.1)&&payFits(ld,l))
-    .sort((a,b)=>(a.price||0)-(b.price||0)).slice(0,6);
-  const crit=[ld.district_pref,ld.rooms_pref?ld.rooms_pref+' өрөө':null,ld.budget?sat(ld.budget)+' хүртэл':null,(ld.pay_methods||[]).length?leadPayTxt(ld):null].filter(Boolean).join(' · ');
+  const pt=ld.pref_lat!=null,rad=+ld.pref_radius_km||3,dist=l=>pt&&hasLoc(l)?kmBetween(+ld.pref_lat,+ld.pref_lng,+l.lat,+l.lng):null;
+  // Хайж буй газар тэмдэглэсэн бол дүүргийн оронд зайгаар шүүнэ (радиус дотор, ойроос нь эхэлж)
+  const ls=S.listings.filter(l=>l.status==='active'&&(pt?dist(l)!=null&&dist(l)<=rad:(!ld.district_pref||l.district===ld.district_pref))&&(!ld.rooms_pref||l.rooms===ld.rooms_pref)&&(!ld.budget||!l.price||l.price<=ld.budget*1.1)&&payFits(ld,l))
+    .sort((a,b)=>pt?dist(a)-dist(b):(a.price||0)-(b.price||0)).slice(0,6);
+  const crit=[pt?`тэмдэглэсэн газраас ${rad} км дотор`:ld.district_pref,ld.rooms_pref?ld.rooms_pref+' өрөө':null,ld.budget?sat(ld.budget)+' хүртэл':null,(ld.pay_methods||[]).length?leadPayTxt(ld):null].filter(Boolean).join(' · ');
   return `<h3 style="margin-top:16px;font-size:15px">Тохирох зар <span class="muted" style="font-weight:400;font-size:13px">${crit?esc(crit):'шүүлтүүргүй, хайж буй мэдээллээ бөглөнө үү'}</span></h3>
-  <div id="mtc">${ls.length?ls.map(l=>`<div class="row" style="padding:8px 0"><div class="grow"><b>${esc(l.title)}</b><small class="muted" style="display:block">${sat(l.price)} · ${esc(payTxt(l))}</small></div><button type="button" class="btn sm" data-ml="${l.listing_id}">Нээх</button></div>`).join(''):'<p class="muted" style="font-size:13.5px">Одоогоор тохирох зар алга. Төсөв +10% хүртэлх, төлөх хэлбэрийг хүлээн авдаг зарыг харуулна.</p>'}</div>`;}
+  <div id="mtc">${ls.length?ls.map(l=>`<div class="row" style="padding:8px 0"><div class="grow"><b>${esc(l.title)}</b><small class="muted" style="display:block">${dist(l)!=null?'📍 '+fmtKm(dist(l))+' зайтай · ':''}${sat(l.price)} · ${esc(payTxt(l))}</small></div><button type="button" class="btn sm" data-ml="${l.listing_id}">Нээх</button></div>`).join(''):`<p class="muted" style="font-size:13.5px">Одоогоор тохирох зар алга. Төсөв +10% хүртэлх, төлөх хэлбэрийг хүлээн авдаг зарыг харуулна.${pt?' Зөвхөн газрын зураг дээр байршил тэмдэглэсэн зар тооцогдоно.':''}</p>`}</div>`;}
 async function leadDlg(id){
   const l=S.leads.find(x=>x.lead_id===id)||{stage:'new',source:'phone'};
   let notes=[];if(id){const r=await sb.from('lead_note').select('*').eq('lead_id',id).order('created_at',{ascending:false});if(r.error)return fail(r.error);notes=r.data;}
@@ -1789,6 +1862,8 @@ async function leadDlg(id){
   <div><label>Төсөв (сая ₮)</label><input name="budget" type="number" step="1" min="1" data-mnt value="${l.budget!=null?l.budget/1e6:''}" placeholder="Жишээ: 300"><small class="muted mhint"></small></div>
   <div><label>Сонирхож буй дүүрэг</label><select name="district_pref"><option value="">—</option>${DISTRICTS.map(d=>`<option ${l.district_pref===d?'selected':''}>${d}</option>`).join('')}</select></div>
   <div><label>Өрөөний тоо</label><input name="rooms_pref" type="number" min="1" value="${l.rooms_pref??''}"></div>
+  ${locHTML('Хайж буй газар','Худалдан авагч хайж буй газраа хэлбэл зураг дээр тэмдэглэнэ үү. Ойролцоох зарыг санал болгоно.')}
+  <div><label>Тэр газраас хэдэн км дотор?</label><select name="pref_radius_km">${[1,2,3,5,10,20].map(k=>`<option value="${k}" ${(+l.pref_radius_km||3)===k?'selected':''}>${k} км</option>`).join('')}</select></div><div></div>
   <div class="full fbox"><label>Яаж төлөх вэ? <span class="muted" style="font-weight:400">(хэд хэдийг сонгож болно)</span></label><div class="optrow">${Object.entries(PAYM).map(([k,v])=>`<label><input type="checkbox" name="pay_methods" value="${k}" ${(l.pay_methods||[]).includes(k)?'checked':''}> ${k==='cash'?'Бэлэн мөнгөөр':k==='loan'?'Банкны зээлээр':'Бартераар'}</label>`).join('')}</div>
    <div class="subg" id="pLoan" ${(l.pay_methods||[]).includes('loan')?'':'hidden'}><label>Урьдчилгаа төлбөр (сая ₮)</label><input name="down_payment" type="number" step="1" min="0" data-mnt value="${l.down_payment!=null?l.down_payment/1e6:''}" placeholder="Жишээ: 90"><small class="muted mhint"></small></div>
    <div class="subg" id="pBar" ${(l.pay_methods||[]).includes('barter')?'':'hidden'}><label>Бартерт юу өгөх вэ?</label><div class="optrow">${BARTER.map(b=>`<label><input type="checkbox" name="barter_offer" value="${b}" ${(l.barter_offer||[]).includes(b)?'checked':''}> ${b}</label>`).join('')}</div>
@@ -1800,6 +1875,8 @@ async function leadDlg(id){
   <p style="margin-top:10px"><button type="button" class="btn sm" id="addR">${I('tasks')}Сануулга тавих (жишээ нь: эргэн залгах)</button></p>`:''}
   <div class="err" id="ferr"></div><div class="acts">${id?'<button type="button" class="btn del sp" id="dl">Мэдээллийг устгах</button>':''}<button type="button" class="btn" id="cx">Болих</button><button class="btn pri">Хадгалах</button></div></form>`);
   $('#cx').onclick=closeDlg;
+  let PLOC=l.pref_lat!=null?[+l.pref_lat,+l.pref_lng]:null;
+  locPicker(PLOC,DCENT[l.district_pref]||null,p=>{PLOC=p;DIRTY=true;}).then(pk=>{if(pk)$('#ldf [name=district_pref]').addEventListener('change',e=>pk.center(DCENT[e.target.value]||UB));});
   $('#ldf').addEventListener('change',()=>{const ck=v=>!!$('#ldf').querySelector(`[name="pay_methods"][value="${v}"]:checked`);$('#pLoan').hidden=!ck('loan');$('#pBar').hidden=!ck('barter');});
   $('#mtc')&&($('#mtc').onclick=e=>{const b=e.target.closest('[data-ml]');if(b)listingDlg(+b.dataset.ml);});
   if(id){$('#finB')&&($('#finB').onclick=()=>finishDlg(id));$('#reO')&&($('#reO').onclick=()=>reopenLead(id));$('#addR').onclick=()=>{const d=new Date(Date.now()+864e5);d.setHours(11,0,0,0);taskDlg(null,{title:'Эргэн залгах',lead_id:id,due_at:d.toISOString()});};
@@ -1814,6 +1891,7 @@ async function leadDlg(id){
     if(phone&&!consent_id){const r=await sb.rpc('new_consent',{p_purpose:'Агент утсаар холбогдсон худалдан авагчийг бүртгэсэн'});if(!r.error)consent_id=r.data;}
     const row={full_name:fd.get('full_name').trim()||null,phone,source:fd.get('source'),stage:fd.get('stage'),budget:fd.get('budget')===''?null:Math.round(Number(fd.get('budget'))*1e6),
       pay_methods:fd.getAll('pay_methods'),district_pref:fd.get('district_pref')||null,rooms_pref:n('rooms_pref'),consent_id,agent_id:S.agent.agent_id};
+    row.pref_lat=PLOC?PLOC[0]:null;row.pref_lng=PLOC?PLOC[1]:null;row.pref_radius_km=Number(fd.get('pref_radius_km'))||3;
     const pm=row.pay_methods;row.down_payment=pm.includes('loan')&&fd.get('down_payment')!==''?Math.round(Number(fd.get('down_payment'))*1e6):null;
     row.barter_offer=pm.includes('barter')?fd.getAll('barter_offer'):[];row.barter_note=pm.includes('barter')?(fd.get('barter_note').trim()||null):null;
     if(row.down_payment&&row.budget&&row.down_payment>row.budget){$('#ferr').textContent='Урьдчилгаа төсвөөс их байна. Шалгана уу.';return;}
