@@ -382,6 +382,38 @@ dialog::backdrop{background:rgb(19 37 74/.45)}
   .kan{grid-template-columns:repeat(5,82vw);scroll-snap-type:x mandatory}.col{scroll-snap-align:start}
   .hello h1{font-size:22px}
 }
+
+/* ---- Хэлцлийн kanban самбар: картыг чирж шат солино ---- */
+.kb{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 14px;align-items:flex-start}
+.kcol{flex:0 0 268px;background:var(--soft);border-radius:var(--r);display:flex;flex-direction:column;max-height:max(420px,calc(100vh - 290px));transition:background .15s,box-shadow .15s}
+.kcol>header{padding:10px 12px 9px;border-top:4px solid var(--c);border-radius:var(--r) var(--r) 0 0;background:#fff;border-bottom:1px solid var(--line)}
+.kcol h3{font-size:14px;display:flex;gap:8px;align-items:center;margin:0}.kcol h3 .chip{margin-left:auto}
+.kcol header small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.kcol .kbody{padding:10px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.kcol.over{background:color-mix(in srgb,var(--c) 13%,#fff);box-shadow:inset 0 0 0 2px var(--c)}
+.kcol.res{flex-basis:236px}.kcol.res .kbody{opacity:.92}
+.kbsep{flex:0 0 1px;align-self:stretch;background:var(--line);margin:0 2px}
+.kc{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:grab;box-shadow:var(--sh);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.kc:hover{border-color:#cfc8b8}.kc:focus-visible{outline:2px solid var(--navy);outline-offset:2px}.kc.late{border-left:4px solid var(--warn)}
+.kc .kt{display:flex;gap:8px;align-items:baseline}.kc .kt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc .kamt{font-weight:700;color:var(--navy);font-size:13px;white-space:nowrap}
+.kc small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.kc .kdl{display:flex;gap:5px;align-items:center;color:var(--ink)}.kc .kdl svg.i{width:14px;height:14px;flex:none}
+.kc .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.kc .lreason{font-size:12.5px;color:var(--mut);font-style:italic;margin:4px 0 0}
+.kc.dragging{opacity:.35}
+.kc.ghost{position:fixed;left:0;top:0;z-index:2100;pointer-events:none;cursor:grabbing;box-shadow:0 18px 40px rgb(19 37 74/.28);opacity:.96;margin:0}
+body.kdrag,body.kdrag *{cursor:grabbing!important}
+body.kdrag .toast,body.kdrag .aifab{visibility:hidden}
+.kbempty{color:var(--mut);font-size:13px;text-align:center;padding:14px 6px;border:1.5px dashed var(--line);border-radius:10px}
+.kdrop{position:fixed;left:50%;bottom:22px;transform:translate(-50%,24px);display:flex;gap:10px;z-index:2000;transition:transform .18s,opacity .18s,visibility .18s;pointer-events:none;opacity:0;visibility:hidden}
+body.kdrag .kdrop{transform:translate(-50%,0);opacity:1;visibility:visible}
+.kdrop div{--c:var(--mut);pointer-events:auto;border:2px dashed var(--c);background:#fff;padding:14px 20px;border-radius:14px;font-weight:600;color:var(--c);min-width:150px;text-align:center;box-shadow:0 10px 28px rgb(19 37 74/.18);transition:background .12s,color .12s}
+.kdrop div small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.kdrop div.over{background:var(--c);color:#fff;border-style:solid}
+.ksrch{max-width:320px}
+@media (max-width:820px){.kcol,.kcol.res{flex-basis:82vw;scroll-snap-align:start}.kb{scroll-snap-type:x proximity}.kdrop{bottom:calc(84px + env(safe-area-inset-bottom));gap:6px;width:calc(100vw - 20px);justify-content:center}.kdrop div{min-width:0;flex:1;padding:12px 6px;font-size:13px}.kdrop div small{display:none}.ksrch{max-width:none}.kbk{display:none}}
+@media (prefers-reduced-motion:reduce){.kdrop,.kcol{transition:none}}
 </style>
 </head>
 <body>
@@ -522,7 +554,7 @@ async function boot(){
   const {data,error}=await sb.from('agent').select('*').maybeSingle();
   if(error) return fail(error);
   if(!data) return renderOnboard(session.user);
-  S.agent=data; await loadAll();const h=location.hash.slice(1);if(TABKEYS().includes(h))S.tab=h;history.replaceState({tab:S.tab,from:null},'',location.pathname+location.search+'#'+S.tab);renderShell(); aiMount();
+  S.agent=data; await loadAll();const h=location.hash.slice(1).replace(/^leads$/,'deals');if(TABKEYS().includes(h))S.tab=h;history.replaceState({tab:S.tab,from:null},'',location.pathname+location.search+'#'+S.tab);renderShell(); aiMount();
 }
 async function loadAll(){
   const [l,o,ld,v,p,cv,ms,cp,lp]=await Promise.all([
@@ -618,13 +650,13 @@ function renderNewPassword(){
     history.replaceState(null,'',location.pathname);boot().catch(fail);};
 }
 /* ---------- Бүтэц ---------- */
-const TABS=[['home','Өнөөдөр','home'],['tasks','Даалгавар','tasks'],['chats','Чат','chat'],['viewings','Хуанли','cal'],['leads','Худалдан авагч','users','Авагч'],['deals','Хэлцэл ба шимтгэл','coin','Хэлцэл'],['listings','Зар','bld'],['map','Газрын зураг','map','Зураг'],['owners','Байр өмчлөгч','key','Өмчлөгч'],['reports','Тайлан','chart'],['tools','Тооцоолуур','calc'],['settings','Тохиргоо','gear'],['help','Заавар','help']];
-const NAVG=[['Өдөр тутам',['home','tasks','chats','viewings']],['Харилцагч',['owners','leads']],['Борлуулалт',['deals','listings','map']],['Шинжилгээ, хэрэгсэл',['reports','tools']],['',['settings','help']]];
-const MPRIM=['home','chats','leads','viewings'];
+const TABS=[['home','Өнөөдөр','home'],['tasks','Даалгавар','tasks'],['chats','Чат','chat'],['viewings','Хуанли','cal'],['deals','Хэлцэл','coin','Хэлцэл'],['listings','Зар','bld'],['map','Газрын зураг','map','Зураг'],['owners','Байр өмчлөгч','key','Өмчлөгч'],['reports','Тайлан','chart'],['tools','Тооцоолуур','calc'],['settings','Тохиргоо','gear'],['help','Заавар','help']];
+const NAVG=[['Өдөр тутам',['home','tasks','chats','viewings']],['Харилцагч',['owners']],['Борлуулалт',['deals','listings','map']],['Шинжилгээ, хэрэгсэл',['reports','tools']],['',['settings','help']]];
+const MPRIM=['home','chats','deals','viewings'];
 const waitingConvs=()=>S.convs.filter(c=>c.state==='handover'&&S.last[c.conv_id]?.sender!=='agent');
 const reqViewings=()=>S.viewings.filter(v=>v.status==='requested'&&new Date(v.end_at)>new Date());
 const late=l=>l.stage!=='deal'&&!isDone(l.stage)&&(l.last_contact_at==null||daysAgo(l.last_contact_at)>=3);
-function badges(){return {chats:waitingConvs().length,leads:S.leads.filter(l=>l.stage==='new').length,viewings:reqViewings().length,tasks:typeof dueNow==='function'?dueNow().length:0};}
+function badges(){return {chats:waitingConvs().length,deals:S.leads.filter(l=>l.stage==='new').length,viewings:reqViewings().length,tasks:typeof dueNow==='function'?dueNow().length:0};}
 function renderShell(){
   $('#app').innerHTML=`<div class="topbar"><div class="logo" style="width:30px;height:30px;font-size:14px">DR</div><b>Demo Realty</b><button id="qs2" aria-label="Хайх" style="margin-left:auto">${I('search')}</button><button id="out2" aria-label="Гарах">${I('out')}</button></div>
   <div class="shell"><aside><div class="brand"><div class="logo">DR</div><div><b>Demo Realty</b><small>Агентын самбар</small></div></div>
@@ -643,7 +675,7 @@ function render(){
   $('#nav').innerHTML=NAVG.map(([g,ks])=>`${g?`<div class="navg">${g}</div>`:'<div class="navg sp"></div>'}${ks.map(tb).join('')}`).join('')+`<button class="mmore ${MPRIM.includes(S.tab)?'':'on'}" data-more="1">${I('grid')}<span class="shl">Бусад</span>${moreBd?`<span class="bd">${moreBd}</span>`:''}</button>`;
   if(render.navOnly)return;
   $('#main').onclick=null;$('#main').onkeydown=null;
-  ({home:vHome,tasks:vTasks,chats:vChats,listings:vListings,map:vMap,leads:vLeads,viewings:vViewings,owners:vOwners,deals:vDeals,reports:vReports,tools:vTools,settings:vSettings,help:vHelp})[S.tab]();
+  ({home:vHome,tasks:vTasks,chats:vChats,listings:vListings,map:vMap,leads:vDeals,viewings:vViewings,owners:vOwners,deals:vDeals,reports:vReports,tools:vTools,settings:vSettings,help:vHelp})[S.tab]();
 }
 const lname=id=>S.listings.find(x=>x.listing_id===id)?.title||'Зар тодорхойгүй';
 const leadOf=id=>S.leads.find(x=>x.lead_id===id);
@@ -667,10 +699,10 @@ const head=(t,p,btn='')=>`<div class="ph"><div class="t"><h1>${t}</h1><p>${p}</p
 const TABKEYS=()=>TABS.map(t=>t[0]);
 // Хуудаснаас гарахад огнооны шүүлтүүрүүд анхны утга (энэ сар) руугаа буцна
 function resetFilters(){S.rr=null;S.dr=null;if(S.tf)S.tf.r=mkRange('thisM');S.cal=null;S.waitAll=false;S.tasksAll=false;S.chatAll=false;if(S.cf){S.cf.day='';}S.dayConvs=null;}
-function setTab(tab,push=true){if(!TABKEYS().includes(tab))tab='home';const prev=S.tab;if(prev!==tab)resetFilters();S.tab=tab;
+function setTab(tab,push=true){if(tab==='leads')tab='deals';if(!TABKEYS().includes(tab))tab='home';const prev=S.tab;if(prev!==tab)resetFilters();S.tab=tab;
   if(push&&prev!==tab)history.pushState({tab,from:prev},'','#'+tab);else history.replaceState({tab,from:history.state?.from||null},'','#'+tab);}
 const go=(tab,extra)=>{setTab(tab);Object.assign(S,extra||{});render();scrollTo(0,0);};
-addEventListener('popstate',e=>{if(!S.agent)return;const t=e.state?.tab||(location.hash.slice(1)||'home');if($('#dlg').open)$('#dlg').close();const nt=TABKEYS().includes(t)?t:'home';if(nt!==S.tab)resetFilters();S.tab=nt;render();scrollTo(0,0);});
+addEventListener('popstate',e=>{if(!S.agent)return;const t=(e.state?.tab||(location.hash.slice(1)||'home')).replace(/^leads$/,'deals');if($('#dlg').open)$('#dlg').close();const nt=TABKEYS().includes(t)?t:'home';if(nt!==S.tab)resetFilters();S.tab=nt;render();scrollTo(0,0);});
 const backBtn=()=>`<button type="button" class="btn sm ghost bk" id="bkB">${I('back')}Буцах</button>`;
 function wireBack(){const b=$('#bkB');if(b)b.onclick=()=>{if(history.state?.from)history.back();else go('home');};}
 
@@ -1144,14 +1176,14 @@ const HELP={
  home:['"Өнөөдөр" хуудас','Өдрийн эхэнд хамгийн түрүүнд харах хуудас. Хариу хүлээж буй чат, баталгаажуулах үзлэг, эргэн залгах худалдан авагч, хугацаа болсон даалгавар энд нэг дор гарна. Жагсаалт хоосон бол яаралтай ажил алга гэсэн үг.'],
  tasks:['Даалгавар','Мартаж болохгүй ажлаа огноотой нь бүртгэнэ: эргэн залгах, гэрээ сунгах, бичиг баримт шалгах г.м. Хугацаа нь болсон даалгавар "Өнөөдөр" хуудсанд гарна. "Системийн санал" хэсэгт систем таны өгөгдлөөс (холбогдоогүй худалдан авагч, дуусах гэрээ г.м) автоматаар ажил санал болгоно. Дуусгасан ажлынхаа зүүн талын дугуйг дарж тэмдэглэнэ.'],
  chats:['Чат','Messenger болон вэб сайтын чатаар харилцагчтай AI туслах ярьсан бүх яриа. "AI хариулж байна" нь AI бие даан хариулж буй, "Таны хариу хэрэгтэй" нь AI хариулах эрхгүй асуулт (үнэ тохиролцох, төлбөр хуваах, гэрээ) гарсан тул танд шилжүүлсэн, "Та хариулсан" нь та сүүлд хариулсан яриа. Энд бичсэн хариу тань Messenger-ийн харилцагчид шууд очно.'],
- leads:['Худалдан авагч','Байр авах сонирхолтой, нэр эсвэл утсаа үлдээсэн хүмүүс. Багана бүр худалдан авалтын шат: Шинэ → Ярилцсан → Үзлэг товлосон → Тохиролцож буй. Эцэст нь "Худалдан авсан", "Үнэ тохироогүй", "Цуцалсан" гэсэн үр дүнгийн аль нэгэнд шилжүүлнэ. Картыг нээж "Шат / үр дүн"-г солиход шилжинэ. Зүүн талдаа улбар шар зураастай карт нь 3-аас дээш хоног холбогдоогүй хүн.'],
+ leads:['Худалдан авагч','Байр авах сонирхолтой, нэр эсвэл утсаа үлдээсэн хүн. "Хэлцэл" хуудасны самбар дээр нэг карт болж харагдана. Картыг хулганаар чирж (утсан дээр удаан дараад) өөр шат руу зөөнө. Зүүн талдаа улбар шар зураастай карт нь 3-аас дээш хоног холбогдоогүй хүн.'],
  viewings:['Хуанли','Байр үзүүлэх уулзалтууд. "Баталгаажуулах" нь харилцагч чатаар цаг сонгосон, та утсаар холбогдож батлах шаардлагатай. "Баталгаажсан" нь цаг тохирсон, "Болсон" нь үзлэг хийгдсэн, "Цуцалсан" нь болиулсан. Өдөр дээр дарж тухайн өдрийн үзлэгийг харна.'],
  listings:['Зар','Таны зарж буй байрнууд. AI туслах харилцагчид ЗӨВХӨН энд бичсэн мэдээллээр хариулна, тиймээс мэдээллээ үнэн зөв, бүрэн бөглөнө үү. Зар бүрийг Facebook page-д нийтлэх, зургаар нь Reel бичлэг хийх, харилцагчид илгээх боломжтой.'],
  rule:['Үнийн дүрэм','Байрны эзэн үнээ ил зарлахыг хүсэхгүй байж болно. Тиймээс зар бүрт AI туслах үнийг хэзээ хэлэхийг та сонгоно: "Шууд хэлнэ" бол хэн асуусан ч хэлнэ. "Утасны дугаараа үлдээсний дараа" бол харилцагч утсаа өгсний дараа л хэлнэ, ингэснээр та холбоо барих хүнтэй болно. "AI хэлэхгүй, зөвхөн та" бол AI үнийг хэзээ ч хэлэхгүй, асуувал танд шилжүүлнэ. Энэ дүрэм Facebook пост, Reel, харилцагчид илгээх мессежид ч мөрдөгдөнө.'],
  owners:['Байр өмчлөгч','Зарахаар авсан байрнууд хаягаараа жагсана. "Миний жагсаалт" нь өмчлөгчтэй өөрөө гэрээ байгуулсан байр, "Хамтран" нь өөр агенттай хамтарч зарж буй байр. Байр бүрийн давхар, харуц, гэрээний дугаар, хугацааг энд хөтөлнө. "Онцгой гэрээ" нь эзэн байраа зөвхөн танаар зарна гэсэн гэрээ, "Энгийн гэрээ" нь эзэн өөр агентаар ч зарж болно. Гэрээ дуусахаас 14 хоногийн өмнө анхааруулга гарна, тэр үед сунгах эсэхийг ярилцаарай.'],
  code:['Зарын дугаар','Зар бүр өөрийн тогтмол дугаартай. Facebook постын тайлбарт "Мэдээлэл авах бол 2 гэж коммент үлдээнэ үү" гэж автоматаар бичигдэнэ. Харилцагч коммент дээр тэр дугаарыг бичвэл систем тухайн байрны мэдээллийг түүний Messenger рүү өөрөө илгээнэ. Пост дахин нийтэлсэн ч дугаар өөрчлөгдөхгүй.'],
  upload:['Ажлаа Excel-ээр оруулах','"Загвар татах" дарж хугацаагаа (долоо хоног, сар эсвэл өөрийн сонгосон өдрүүд) сонгоод Excel загвар авна. Эхний саарал 2 мөр нь хэрхэн бөглөх жишээ. Доор нь өдөр бүрийн ажлаа мөр мөрөөр бичнэ: огноо, цаг, төрөл, ажлын нэр, ангилал. Төрөл, ангилал, зар, худалдан авагчийг нүдний сумаар жагсаалтаас сонгоно. Үзлэг бол цаг, зар, худалдан авагч заавал; жагсаалтад байхгүй худалдан авагчийн нэрийг бичвэл шинээр бүртгэгдэнэ. "Excel оруулах" дарж файлаа сонгоход мөр бүрийг шалгаж харуулна, алдаагүй мөрүүд "Оруулах" дарахад хуанлид нэмэгдэнэ.'],
- deals:['Хэлцэл ба шимтгэл','Худалдаа хийгдэж, гэрээнд гарын үсэг зурсан байрыг энд бүртгэнэ. Шимтгэл = Борлуулсан үнэ × Шимтгэлийн хувь. Хэлцэл бүртгэхэд зар "Зарагдсан", худалдан авагч "Худалдан авсан" болж автоматаар шилжинэ. Сар, жилийн орлогоо эндээс харна.'],
+ deals:['Хэлцэл','Байр авах сонирхолтой худалдан авагч бүр нэг хэлцэл (карт) болно. "Самбар" дээрх багана бүр нэг шат: Шинэ → Ярилцсан → Үзлэг товлосон → Тохиролцож буй, баруун талд нь үр дүн: Худалдан авсан / Үнэ тохироогүй / Цуцалсан. Картыг хулганаар чирж (утсан дээр удаан дараад) өөр багана руу зөөнө. Гараар: картыг сонгоод Alt + ← / → дарна. "Худалдан авсан" руу зөөхөд үнэ, шимтгэлийг бүртгэх цонх нээгдэж, зар "Зарагдсан" болно. "Үнэ тохироогүй", "Цуцалсан" руу зөөхөд шалтгааныг асууна. Буцааж зөөвөл хэлцэл дахин нээгдэнэ. "Шимтгэл" хэсгээс сар, жилийн орлогоо харна. Шимтгэл = Борлуулсан үнэ × Шимтгэлийн хувь.'],
  reports:['Тайлан','Сонгосон хугацаанд хэдэн хүн чатаар холбогдож, хэд нь худалдан авагч болж, үзлэгт ирж, хэлцэл хийгдсэнийг алхам алхмаар харуулна. AI туслахын хариулах хурд, танд шилжүүлсэн шалтгаан, харилцагчид юуг хамгийн их асууж байгааг харж, зар болон ажлаа сайжруулахад ашиглана. Туршилтын чатуудыг анхдагчаар тооцохгүй.'],
  tools:['Тооцоолуур','Харилцагчтай ярихад хэрэгтэй хурдан тооцоо: банкны зээлийн сарын төлбөр, таны шимтгэл, нэг м²-ийн үнэ. Үр дүнг "Хуулах" товчоор хуулж харилцагчид илгээж болно. Зээлийн нөхцөл банк бүрт өөр тул хүүг тухайн банкнаас лавлаад оруулна уу.'],
  settings:['Тохиргоо','Таны нэр, утас Facebook пост, Reel бичлэг, харилцагчид илгээх мессежид автоматаар орно. Шимтгэлийн хувийг хэлцэл бүртгэхэд санал болгоно. Нууц үгээ эндээс солино.'],
@@ -1250,24 +1282,106 @@ function taskDlg(id,preset={}){
 
 /* ---------- Хэлцэл ба шимтгэл ---------- */
 const mnt=v=>v==null?'—':Number(v).toLocaleString('mn-MN',{maximumFractionDigits:0})+' ₮';
+// Багана: [түлхүүр, нэр, тайлбар, үр дүнгийн өнгө]. Эхний 4 нь явц, сүүлийн 3 нь үр дүн
+const KCOLS=()=>[...STAGES.map(s=>[s[0],s[1],s[2],null]),...OUTCOMES];
+const stOf=l=>l.stage==='closed'?'cancelled':l.stage;
+const dealOfLead=id=>(S.deals||[]).filter(d=>d.lead_id===id).sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at))[0];
+function kcard(l){const d=stOf(l)==='won'?dealOfLead(l.lead_id):null;const amt=d?d.price:l.budget;const nm=l.full_name||'Нэргүй худалдан авагч';
+  return `<div class="kc ${late(l)?'late':''}" data-id="${l.lead_id}" tabindex="0" role="button" aria-roledescription="зөөж болох карт" aria-label="${esc(nm)}, ${esc(stageName(l.stage))}. Нээх: Enter, зөөх: Alt + сум">
+  <div class="kt"><b>${esc(nm)}</b>${amt?`<span class="kamt" title="${d?'Борлуулсан үнэ':'Төсөв'}">${sat(amt)}</span>`:''}</div>
+  <small>${esc(l.phone||'Утас үлдээгээгүй')}</small>
+  ${d?`<small class="kdl">${I('bld')}${esc(lname(d.listing_id))}</small><div class="meta"><span class="chip ok">Шимтгэл ${mnt(d.commission)}</span></div>`
+     :`<small>${esc(l.district_pref||'дүүрэг ?')} · ${l.rooms_pref?l.rooms_pref+' өрөө':'өрөө ?'}${(l.pay_methods||[]).length?' · '+l.pay_methods.map(k=>PAYM[k]).join(', '):''}</small>`}
+  ${isDone(l.stage)&&l.close_reason?`<div class="lreason">“${esc(l.close_reason.slice(0,80))}”</div>`:''}
+  <div class="meta"><span class="chip ${SRCC[l.source]||''}">${SRC[l.source]||esc(l.source||'')}</span>${late(l)?`<span class="chip warn">${l.last_contact_at?daysAgo(l.last_contact_at)+' хоног':'Холбогдоогүй'}</span>`:''}</div></div>`;}
+function kbCols(q){
+  q=(q||'').trim().toLowerCase();const hit=l=>!q||[l.full_name,l.phone,l.district_pref].some(x=>x&&String(x).toLowerCase().includes(q));
+  return KCOLS().map(([k,v,h,c],i)=>{const ls=S.leads.filter(l=>stOf(l)===k&&hit(l)).sort((a,b)=>new Date(b.last_contact_at||b.created_at||0)-new Date(a.last_contact_at||a.created_at||0));
+    const tot=ls.reduce((s,l)=>s+Number((k==='won'&&dealOfLead(l.lead_id)?.price)||l.budget||0),0);
+    return `${i===STAGES.length?'<div class="kbsep" aria-hidden="true"></div>':''}<section class="kcol st-${k} ${c?'res':''}" data-kcol="${k}" aria-label="${esc(v)}, ${ls.length} хэлцэл"><header><h3>${esc(v)}<span class="chip">${ls.length}</span></h3><small>${tot?(k==='won'?'Борлуулалт ':'Нийт төсөв ')+sat(tot):esc(h)}</small></header>
+    <div class="kbody">${ls.map(kcard).join('')||`<div class="kbempty">${q?'Олдсонгүй':'Энд чирч оруулна'}</div>`}</div></section>`;}).join('');}
 function vDeals(){
+  S.dview??='board';const B=S.dview==='board';
   S.dr??=mkRange('thisM');const DR=S.dr;
   const all=[...(S.deals||[])].sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at));const now=new Date();
   const inR=d=>(!DR.from||d.closed_at>=DR.from)&&(!DR.to||d.closed_at<=DR.to);const ds=all.filter(inR);
   const inM=d=>{const x=new Date(d.closed_at);return x.getFullYear()===now.getFullYear()&&x.getMonth()===now.getMonth();};const inY=d=>new Date(d.closed_at).getFullYear()===now.getFullYear();
-  const sum=(a,k)=>a.reduce((s,d)=>s+Number(d[k]||0),0);const m=ds,y=all.filter(inY);
-  $('#main').innerHTML=head('Хэлцэл ба шимтгэл'+helpBtn('deals'),'Зарагдсан байр, таны авах шимтгэл. Шимтгэл = Борлуулсан үнэ × Шимтгэлийн хувь.',`<button class="btn pri" id="addD">${I('plus')}Хэлцэл бүртгэх</button>`)+
-  `<div class="tbar"><div class="fbar">${drpHTML('dDr',DR)}</div></div><div class="kpis"><div class="card kpi"><span>Сонгосон хугацааны шимтгэл</span><b>${mnt(sum(m,'commission'))}</b><small>${m.length} хэлцэл · борлуулалт ${sat(sum(m,'price'))}</small></div>
+  const sum=(a,k)=>a.reduce((s,d)=>s+Number(d[k]||0),0);const m=ds,y=all.filter(inY),mm=all.filter(inM);
+  const open=S.leads.filter(l=>!isDone(l.stage)),cl=S.leads.filter(l=>isDone(l.stage)),won=cl.filter(l=>l.stage==='won');
+  const seg=`<div class="seg" role="group" aria-label="Харах хэлбэр"><button type="button" data-dv="board" class="${B?'on':''}" ${B?'aria-pressed="true"':''}>${I('grid')}Самбар</button><button type="button" data-dv="list" class="${B?'':'on'}" ${B?'':'aria-pressed="true"'}>${I('coin')}Шимтгэл</button></div>`;
+  $('#main').innerHTML=head('Хэлцэл'+helpBtn('deals'),B?'Худалдан авагч бүр нэг карт. Картыг чирж дараагийн шат руу зөөнө, утсан дээр удаан дараад зөөнө.':'Зарагдсан байр, таны авах шимтгэл. Шимтгэл = Борлуулсан үнэ × Шимтгэлийн хувь.',
+    B?`<button class="btn pri" id="addLead">${I('plus')}Хэлцэл нэмэх</button>`:`<button class="btn pri" id="addD">${I('plus')}Шимтгэл бүртгэх</button>`)+
+  (B?`<div class="tbar"><div class="fbar">${seg}<input id="kq" class="ksrch" type="search" placeholder="Нэр, утас, дүүргээр хайх" aria-label="Хэлцэл хайх" value="${esc(S.kq||'')}"></div></div>
+   <div class="kpis kbk"><div class="card kpi"><span>Явцад буй хэлцэл</span><b>${open.length}</b><small>Нийт төсөв ${sat(open.reduce((s,l)=>s+Number(l.budget||0),0))}</small></div>
+    <div class="card kpi"><span>Энэ сарын шимтгэл</span><b>${mnt(sum(mm,'commission'))}</b><small>${mm.length} хэлцэл · борлуулалт ${sat(sum(mm,'price'))}</small></div>
+    <div class="card kpi"><span>Амжилттай хаасан</span><b>${cl.length?Math.round(won.length/cl.length*100):0}%</b><small>Дууссан ${cl.length} хэлцлээс ${won.length} нь худалдан авсан</small></div></div>
+   <div class="kb" id="kb">${kbCols(S.kq)}</div>
+   <div class="kdrop" id="kdrop" aria-hidden="true">${OUTCOMES.map(([k,v,h,c])=>`<div data-kcol="${k}" style="--c:var(--${c})">${v}<small>${k==='won'?'Үнэ, шимтгэл бүртгэнэ':'Шалтгаан бичнэ'}</small></div>`).join('')}</div>`
+  :`<div class="tbar"><div class="fbar">${seg}${drpHTML('dDr',DR)}</div></div><div class="kpis"><div class="card kpi"><span>Сонгосон хугацааны шимтгэл</span><b>${mnt(sum(m,'commission'))}</b><small>${m.length} хэлцэл · борлуулалт ${sat(sum(m,'price'))}</small></div>
    <div class="card kpi"><span>${now.getFullYear()} оны шимтгэл</span><b>${mnt(sum(y,'commission'))}</b><small>${y.length} хэлцэл · борлуулалт ${sat(sum(y,'price'))}</small></div>
    <div class="card kpi"><span>Дундаж шимтгэлийн хувь</span><b>${ds.length?(sum(ds,'commission_pct')/ds.length).toFixed(1):Number(S.agent.commission_pct??2).toFixed(1)}%</b><small>${ds.length?'Сонгосон хугацааны хэлцлээр':'Таны үндсэн хувь (Тохиргоо)'}</small></div></div>
   <section class="card">${ds.length?`<div class="tbl" role="table"><div class="tr th" role="row"><span>Огноо</span><span>Зар</span><span>Худалдан авагч</span><span class="r">Үнэ</span><span class="r">Шимтгэл</span><span></span></div>
    ${ds.map(d=>`<div class="tr" role="row"><span>${esc(d.closed_at)}</span><span>${esc(lname(d.listing_id))}</span><span>${d.lead_id?esc(leadName(d.lead_id)):'<span class="muted">—</span>'}</span><span class="r">${sat(d.price)}</span><span class="r"><b>${mnt(d.commission)}</b><small class="muted"> (${Number(d.commission_pct)}%)</small></span><span class="ibs"><button class="ib" data-ded="${d.deal_id}" aria-label="Засах">${I('edit')}</button><button class="ib del" data-ddel="${d.deal_id}" aria-label="Устгах">${I('trash')}</button></span></div>`).join('')}</div>`
-   :all.length?`<div class="empty">Энэ хугацаанд хэлцэл алга. Дээрх огноог өөрчилж харна уу.</div>`:`<div class="empty" style="text-align:left;line-height:1.6"><b>Одоогоор хэлцэл бүртгээгүй байна.</b><br>Байр зарагдаж, худалдах-худалдан авах гэрээнд гарын үсэг зурмагц "Хэлцэл бүртгэх" дарж үнэ, шимтгэлийн хувийг оруулна. Ингэснээр:<br>• шимтгэлийн орлого тань сар, жилээр тооцоологдоно;<br>• зар нь автоматаар "Зарагдсан" болж, AI туслах түүнийг санал болгохоо больно;<br>• худалдан авагч "Худалдан авсан" үр дүнд шилжинэ.</div>`}</section>`;
-  $('#addD').onclick=()=>dealDlg();
-  drpWire('dDr',DR,['thisM','prevM','last30','last90','thisY','all','custom'],()=>vDeals());
-  $('#main').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ded)return dealDlg(+b.dataset.ded);
-    if(b.dataset.ddel)return confirmDlg('Энэ хэлцлийн бүртгэлийг устгах уу? Зар, худалдан авагчийн төлөв өөрчлөгдөхгүй.',async()=>{const {error}=await sb.from('deal').delete().eq('deal_id',+b.dataset.ddel);if(error)return fail(error);await refresh('Хэлцэл устлаа');});};
+   :all.length?`<div class="empty">Энэ хугацаанд хэлцэл алга. Дээрх огноог өөрчилж харна уу.</div>`:`<div class="empty" style="text-align:left;line-height:1.6"><b>Одоогоор шимтгэл бүртгээгүй байна.</b><br>Самбар дээр худалдан авагчийн картыг "Худалдан авсан" багана руу чирэхэд үнэ, шимтгэлийн хувийг асууна. Ингэснээр:<br>• шимтгэлийн орлого тань сар, жилээр тооцоологдоно;<br>• зар нь автоматаар "Зарагдсан" болж, AI туслах түүнийг санал болгохоо больно.</div>`}</section>`);
+  $('#main').querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-dv]');if(b&&b.dataset.dv!==S.dview){S.dview=b.dataset.dv;vDeals();}};
+  if(B){
+    $('#addLead').onclick=()=>leadDlg();
+    $('#kq').oninput=e=>{S.kq=e.target.value;$('#kb').innerHTML=kbCols(S.kq);};
+    $('#kb').oncontextmenu=e=>{if(e.target.closest('.kc'))e.preventDefault();};
+    $('#main').onclick=e=>{if(Date.now()-(DRG.end||0)<350)return;const c=e.target.closest('.kc');if(c)leadDlg(+c.dataset.id);};
+    $('#main').onkeydown=e=>{const c=e.target.closest('.kc');if(!c)return;
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();return leadDlg(+c.dataset.id);}
+      if(e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();const l=leadOf(+c.dataset.id);const ks=KCOLS().map(x=>x[0]);const i=ks.indexOf(stOf(l))+(e.key==='ArrowRight'?1:-1);if(i>=0&&i<ks.length)moveLead(l.lead_id,ks[i],true);}};
+  }else{
+    $('#addD').onclick=()=>dealDlg();
+    drpWire('dDr',DR,['thisM','prevM','last30','last90','thisY','all','custom'],()=>vDeals());
+    $('#main').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ded)return dealDlg(+b.dataset.ded);
+      if(b.dataset.ddel)return confirmDlg('Энэ хэлцлийн бүртгэлийг устгах уу? Зар, худалдан авагчийн төлөв өөрчлөгдөхгүй.',async()=>{const {error}=await sb.from('deal').delete().eq('deal_id',+b.dataset.ddel);if(error)return fail(error);await refresh('Хэлцэл устлаа');});};
+  }
 }
+// Самбарыг гүйлгэсэн байрлалаа алдалгүй дахин зурна
+function kbRefresh(focusId){const kb=$('#kb');const sl=kb?kb.scrollLeft:0;const sy=scrollY;if(S.tab==='deals')vDeals();const k2=$('#kb');if(k2)k2.scrollLeft=sl;scrollTo(0,sy);
+  render.navOnly=true;render();render.navOnly=false;if(focusId)$(`.kc[data-id="${focusId}"]`)?.focus();}
+// Картыг өөр багана руу зөөх
+function moveLead(id,to,kbd){const l=leadOf(id);if(!l)return;if(stOf(l)===to)return;
+  if(to==='won'){if(dealOfLead(id))return setStage(l,to,kbd);
+    const vw=S.viewings.filter(v=>v.lead_id===id&&v.status!=='cancelled').sort((a,b)=>new Date(b.start_at)-new Date(a.start_at))[0];
+    return dealDlg(null,{lead_id:id,listing_id:vw?.listing_id});}
+  if(to==='price_fail'||to==='cancelled')return finishDlg(id,to);
+  setStage(l,to,kbd);}
+async function setStage(l,to,kbd){const prev={stage:l.stage,close_reason:l.close_reason??null,closed_at:l.closed_at??null};const from=stageName(l.stage);
+  const row={stage:to};if(isDone(l.stage)&&!isDone(to)){row.close_reason=null;row.closed_at=null;}if(isDone(to)&&!l.closed_at)row.closed_at=new Date().toISOString();
+  Object.assign(l,row);kbRefresh(kbd&&l.lead_id);
+  const {error}=await sb.from('lead').update(row).eq('lead_id',l.lead_id);
+  if(error){Object.assign(l,prev);kbRefresh();return fail(error);}
+  sb.from('lead_note').insert({lead_id:l.lead_id,body:`Шат: ${from} → ${stageName(to)}`}).then(()=>{});
+  toast(`"${stageName(to)}" руу зөөлөө`,{act:'Буцаах',fn:async()=>{const {error}=await sb.from('lead').update(prev).eq('lead_id',l.lead_id);if(error)return fail(error);Object.assign(l,prev);kbRefresh();toast('Буцаалаа');}});}
+// Чирэх: хулгана, мэдрэгч дэлгэц (удаан дарж) хоёуланд ажиллана
+const DRG={s:null,end:0};
+function kbStart(){const s=DRG.s;s.on=true;const r=s.c.getBoundingClientRect();s.dx=s.x0-r.left;s.dy=s.y0-r.top;
+  const g=s.c.cloneNode(true);g.classList.add('ghost');g.removeAttribute('tabindex');g.style.width=r.width+'px';document.body.append(g);s.g=g;
+  s.c.classList.add('dragging');document.body.classList.add('kdrag');if(s.touch)navigator.vibrate?.(12);kbMove();requestAnimationFrame(kbAuto);}
+function kbMove(){const s=DRG.s;s.g.style.transform=`translate(${s.x-s.dx}px,${s.y-s.dy}px) rotate(2deg)`;
+  const el=document.elementFromPoint(s.x,s.y);const t=el?.closest('[data-kcol]');const k=t?.dataset.kcol||null;
+  if(t!==s.t){s.t?.classList.remove('over');t?.classList.add('over');s.t=t;}s.to=k;}
+function kbAuto(){const s=DRG.s;if(!s?.on)return;const kb=$('#kb');if(kb){const r=kb.getBoundingClientRect(),E=70;
+  if(s.x<r.left+E)kb.scrollLeft-=Math.ceil((r.left+E-s.x)/5);else if(s.x>r.right-E)kb.scrollLeft+=Math.ceil((s.x-r.right+E)/5);
+  const b=s.t?.closest('.kcol')?.querySelector('.kbody');if(b){const br=b.getBoundingClientRect();if(s.y<br.top+40)b.scrollTop-=8;else if(s.y>br.bottom-40)b.scrollTop+=8;}}
+  if(s.y<50)scrollBy(0,-10);else if(s.y>innerHeight-50)scrollBy(0,10);
+  kbMove();requestAnimationFrame(kbAuto);}
+function kbEnd(drop){const s=DRG.s;DRG.s=null;clearTimeout(s.tm);if(!s.on)return;DRG.end=Date.now();
+  s.g.remove();s.c.classList.remove('dragging');s.t?.classList.remove('over');document.body.classList.remove('kdrag');
+  if(drop&&s.to)moveLead(s.id,s.to);}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('#kb .kc');if(!c||e.button>0||DRG.s)return;
+  DRG.s={c,id:+c.dataset.id,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse',on:false};
+  if(DRG.s.touch)DRG.s.tm=setTimeout(()=>{if(DRG.s&&!DRG.s.on)kbStart();},380);});
+addEventListener('pointermove',e=>{const s=DRG.s;if(!s)return;s.x=e.clientX;s.y=e.clientY;
+  if(!s.on){const d=Math.hypot(s.x-s.x0,s.y-s.y0);if(s.touch){if(d>10){clearTimeout(s.tm);DRG.s=null;}return;}if(d<6)return;kbStart();}
+  kbMove();});
+addEventListener('pointerup',()=>DRG.s&&kbEnd(true));
+addEventListener('pointercancel',()=>DRG.s&&kbEnd(false));
+addEventListener('touchmove',e=>{if(DRG.s?.on)e.preventDefault();},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&DRG.s?.on){e.stopPropagation();kbEnd(false);}},true);
 function dealDlg(id,preset={}){
   const d=(S.deals||[]).find(x=>x.deal_id===id)||{commission_pct:S.agent.commission_pct??2,closed_at:dayKey(new Date()),...preset};
   const ls=S.listings.filter(l=>id||l.status!=='archived');
@@ -1286,7 +1400,7 @@ function dealDlg(id,preset={}){
   $('#df').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const row={listing_id:+fd.get('listing_id'),lead_id:fd.get('lead_id')?+fd.get('lead_id'):null,price:Math.round(+fd.get('price')*1e6),commission_pct:+fd.get('pct'),closed_at:fd.get('closed_at')};
     const r=id?await sb.from('deal').update(row).eq('deal_id',id):await sb.from('deal').insert(row);if(r.error){$('#ferr').textContent=friendly(r.error);return;}
     if(!id&&fd.has('mark_sold'))await sb.from('listing').update({status:'sold',updated_at:new Date().toISOString()}).eq('listing_id',row.listing_id);
-    if(!id&&fd.has('mark_won')&&row.lead_id)await sb.from('lead').update({stage:'won',last_contact_at:new Date().toISOString()}).eq('lead_id',row.lead_id);
+    if(!id&&fd.has('mark_won')&&row.lead_id){const nw=new Date().toISOString();await sb.from('lead').update({stage:'won',closed_at:nw,last_contact_at:nw}).eq('lead_id',row.lead_id);await sb.from('lead_note').insert({lead_id:row.lead_id,body:`Худалдан авсан: ${lname(row.listing_id)}, ${sat(row.price)}`});}
     closeDlg();await refresh(id?'Хэлцэл шинэчлэгдлээ':'Хэлцэл бүртгэгдлээ. Баяр хүргэе!');};
 }
 
@@ -1400,7 +1514,7 @@ function vSettings(){
     ${row('Бүх төхөөрөмжөөс гарах','Утас, өөр компьютерт нэвтэрсэн хэвээр байвал',`<button type="button" class="btn sm del" id="outAll">${I('out')}Бүгдээс гарах</button>`)}`;
   if(sec==='privacy')body=`<h2 class="sh">Өгөгдөл, нууцлал ${helpBtn('consent')}</h2><p class="hint">Хувь хүний мэдээлэл хамгаалах тухай хуулийн дагуу.</p>
     ${row('Утасны дугаар хадгалах','Зөвхөн харилцагчийн зөвшөөрлөөр хадгална. Чатаар үзлэг товлохдоо харилцагч зөвшөөрлөө өгдөг.',chip(['Идэвхтэй','ok']))}
-    ${row('Харилцагчийн мэдээлэл устгах','Харилцагч хүсвэл: Худалдан авагч → карт → "Мэдээллийг устгах"',`<button type="button" class="btn sm" data-go="leads">${I('users')}Худалдан авагч руу</button>`)}
+    ${row('Харилцагчийн мэдээлэл устгах','Харилцагч хүсвэл: Хэлцэл → карт → "Мэдээллийг устгах"',`<button type="button" class="btn sm" data-go="deals">${I('coin')}Хэлцэл рүү</button>`)}
     ${row('Өгөгдлөө татах','Excel-д нээгдэх CSV файл',`<div class="optrow"><button type="button" class="btn sm" data-csv="leads">${I('dl')}Худалдан авагч</button><button type="button" class="btn sm" data-csv="listings">${I('dl')}Зар</button><button type="button" class="btn sm" data-csv="deals">${I('dl')}Хэлцэл</button></div>`)}
     ${row('Туршилтын систем','',`<span class="muted">Дипломын ажлын прототип. Бүх зар, харилцагч зохиомол.</span>`)}`;
   $('#main').innerHTML=backBtn()+head('Тохиргоо'+helpBtn('settings'),'Таны мэдээлэл, AI туслах, сувгууд, аюулгүй байдал.')+
@@ -1453,7 +1567,7 @@ function vHelp(){
      ['Танд шилжсэн чатад хариулах','1) "Чат" → улбар шар "Таны хариу хэрэгтэй" ярианд орно. 2) Доод талын талбарт хариугаа бичээд "Илгээх". Messenger-ийн харилцагчид шууд очно. 3) Ярилцаж дуусвал "AI-д буцаах" эсвэл "Яриаг хаах" дарна.'],
      ['Зарыг харилцагчид илгээх','1) Зарын карт дээр "Харилцагчид илгээх". 2) Жагсаалтаас хүнээ сонгоно. 3) Хавсралт ба мессежийг шалгаад "… руу илгээх". Өөр сувгаар явуулах бол "Зураг хуулах" дараад Viber, имэйлд Ctrl+V.'],
      ['Reel бичлэг хийх','1) Зарын цонхонд зургаа оруулна. 2) "Reel бичлэг хийх" дарна. 3) Тайлбаруудыг засаад "Бичлэг үүсгэх". 4) Үзээд таалагдвал "Facebook-т Reel болгож нийтлэх".'],
-     ['Хэлцэл бүртгэх','1) "Хэлцэл ба шимтгэл" → "Хэлцэл бүртгэх". 2) Зарагдсан зар, худалдан авагч, үнэ, шимтгэлийн хувийг оруулна. 3) Хадгалахад зар "Зарагдсан", худалдан авагч "Худалдан авсан" болно.'],
+     ['Хэлцэл бүртгэх','1) "Хэлцэл" самбар дээр худалдан авагчийн картыг "Худалдан авсан" багана руу чирнэ (эсвэл "Шимтгэл" → "Шимтгэл бүртгэх"). 2) Зарагдсан зар, худалдан авагч, үнэ, шимтгэлийн хувийг оруулна. 3) Хадгалахад зар "Зарагдсан", худалдан авагч "Худалдан авсан" болно.'],
      ['AI туслахаас асуух','Баруун доод буланд байрлах "AI туслах" дээр дарж энгийн үгээр асууна. Жишээ: "Сүүлийн 1 сард Хан-Уулд 2 өрөө асуусан хүмүүс". Хариултын доор AI таны асуултыг хэрхэн ойлгосон (шүүлтүүр) харагдана.']]]];
   $('#main').innerHTML=backBtn()+head('Заавар','Системийг хэрхэн ашиглах, нэр томьёоны тайлбар.')+
   `<input id="hq" placeholder="Заавраас хайх: жишээ нь 'үнийн дүрэм', 'Reel'" style="margin-bottom:12px" aria-label="Заавраас хайх">
@@ -1802,27 +1916,11 @@ async function reelDlg(id){
 }
 
 /* ---------- Харилцагч ---------- */
-const kcol=([k,v,h,c])=>{const ls=S.leads.filter(l=>l.stage===k||(k==='cancelled'&&l.stage==='closed'));return `<div class="col ${c?'oc':''}" ${c?`style="--c:var(--${c})"`:''}><h3>${v}<span class="chip ${c||''}">${ls.length}</span></h3><p class="hint">${h}</p>
-  ${ls.map(l=>`<div class="lc ${late(l)&&!isDone(l.stage)?'late':''}" data-id="${l.lead_id}" tabindex="0">${isDone(l.stage)&&l.close_reason?`<div class="lreason">“${esc(l.close_reason.slice(0,90))}”</div>`:''}<div class="top"><div class="av">${esc(initials(l.full_name||'?'))}</div><div><b>${esc(l.full_name||'Нэргүй худалдан авагч')}</b><small>${esc(l.phone||'Утас үлдээгээгүй')}</small></div></div>
-   <small style="margin-top:8px">Хайж буй: ${esc(l.district_pref||'дүүрэг ?')} · ${l.rooms_pref?l.rooms_pref+' өрөө':'өрөө ?'} · ${l.budget?sat(l.budget)+' хүртэл':'төсөв ?'}</small>
-   ${(l.pay_methods||[]).length?`<div class="paym">${l.pay_methods.map(k=>`<span class="chip ${k==='barter'?'gold':k==='loan'?'info':'ok'}" title="${esc(leadPayTxt(l))}">${k==='loan'&&l.down_payment?'Зээл · урьдч. '+sat(l.down_payment):k==='barter'&&barterList(l.barter_offer,l.barter_note)?'Бартер: '+esc(barterList(l.barter_offer,l.barter_note)):PAYM[k]}</span>`).join('')}</div>`:'<small class="muted">Төлөх хэлбэр ?</small>'}
-   <div class="meta"><span class="chip ${SRCC[l.source]||''}">${SRC[l.source]||l.source}</span>${late(l)?`<span class="chip warn">${l.last_contact_at?daysAgo(l.last_contact_at)+' хоног холбогдоогүй':'Холбогдоогүй'}</span>`:l.last_contact_at?`<span class="chip">${daysAgo(l.last_contact_at)?daysAgo(l.last_contact_at)+' хоногийн өмнө':'Өнөөдөр'}</span>`:''}</div>${!isDone(l.stage)?`<button class="btn sm lfin2" data-fin="${l.lead_id}" aria-label="Дуусгах: үр дүн, шалтгаан бичих">Дуусгах</button>`:''}</div>`).join('')||'<div class="muted" style="padding:8px;font-size:13px">Одоогоор хоосон</div>'}</div>`};
-function vLeads(){
-  $('#main').innerHTML=head('Худалдан авагч'+helpBtn('leads'),'Байр худалдан авахаар сонирхож холбогдсон хүмүүс. Эхний 4 багана худалдан авалтын явцыг, сүүлийн 3 багана эцсийн үр дүнг харуулна.',`<button class="btn pri" id="addLead">${I('plus')}Худалдан авагч нэмэх</button>`)+
-  `<div class="steps">${STAGES.map(([,v],i)=>`<span>${i+1}. ${v}</span>${I('arrow')}`).join('')}<span style="border-style:dashed">Үр дүн: ${OUTCOMES.map(o=>o[1]).join(' / ')}</span></div>
-  <div class="kan">${STAGES.map(kcol).join('')}</div>
-  <div class="resh"><h2>Үр дүн</h2><span class="muted" style="font-size:13.5px">Аль ч шатанд байгаа худалдан авагчийн картын "Дуусгах" товчоор үр дүн, шалтгааныг бичиж дуусгана.</span></div>
-  <div class="kan outc">${OUTCOMES.map(kcol).join('')}</div>
-  <p class="muted" style="font-size:13px">${I('alert')} Зүүн талдаа улбар шар зураастай карт нь 3-аас дээш хоног холбогдоогүй худалдан авагч. Картыг нээж "Шат"-ыг солиход дараагийн багана руу шилжинэ.</p>`;
-  $('#addLead').onclick=()=>leadDlg();
-  const open=e=>{const f=e.target.closest('[data-fin]');if(f){e.stopPropagation();return finishDlg(+f.dataset.fin);}const c=e.target.closest('.lc');if(c)leadDlg(+c.dataset.id);};
-  $('#main').onclick=open;$('#main').onkeydown=e=>{if(e.key==='Enter')open(e);};
-}
 // Худалдан авагчийн явцыг аль ч шатанд дуусгаж, шалтгааныг бичнэ
 const FIN_R={won:['Гэрээ байгуулж, урьдчилгаа төлсөн','Банкны зээл батлагдаж худалдан авсан','Бэлнээр худалдан авсан'],
  price_fail:['Үнэ төсвөөс өндөр','Эзэн үнээ буулгаагүй','Төлбөрийн нөхцөл (хуваах, лизинг) тохирсонгүй','Банкны зээл батлагдаагүй'],
  cancelled:['Өөр байр сонгосон','Худалдан авах шийдвэрээ хойшлуулсан','Холбоо тасарсан, утсаа авахгүй','Байрны байршил, үзүүлэлт тохирсонгүй']};
-function finishDlg(id){const l=leadOf(id);if(!l)return;const from=stageName(l.stage);let sel=null;
+function finishDlg(id,pre){const l=leadOf(id);if(!l)return;const from=stageName(l.stage);let sel=null;
   openDlg(`<h2>Худалдан авалтыг дуусгах</h2><p class="sub">${esc(l.full_name||'Нэргүй худалдан авагч')} · Одоо: <b>${esc(from)}</b> шатанд</p>
   <form id="ff"><label>1. Үр дүн юу байсан бэ?</label><div class="fopt">${OUTCOMES.map(([k,v,h,c])=>`<label class="fo" style="--c:var(--${c})"><input type="radio" name="oc" value="${k}" required><span><b>${v}</b><small>${h}</small></span></label>`).join('')}</div>
   <label for="fR" style="margin-top:14px">2. Шалтгаан <span class="muted">(заавал биш)</span></label><div class="optrow" id="fQ"><span class="muted" style="font-size:13px">Эхлээд үр дүнгээ сонгоно уу</span></div>
@@ -1832,6 +1930,7 @@ function finishDlg(id){const l=leadOf(id);if(!l)return;const from=stageName(l.st
   $('#cx').onclick=closeDlg;
   $('#ff').onchange=e=>{if(e.target.name!=='oc')return;sel=e.target.value;$('#fQ').innerHTML=FIN_R[sel].map(r=>`<button type="button" class="btn sm" data-r="${esc(r)}">${esc(r)}</button>`).join('');};
   $('#fQ').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const t=$('#fR');t.value=b.dataset.r+(t.value&&!t.value.startsWith(b.dataset.r)?'. '+t.value:'');DIRTY=true;t.focus();};
+  if(pre){const r=$(`#ff input[name="oc"][value="${pre}"]`);if(r){r.checked=true;$('#ff').onchange({target:r});}}
   $('#ff').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const oc=fd.get('oc'),rs=fd.get('reason').trim();const now=new Date().toISOString();
     const r=await sb.from('lead').update({stage:oc,close_reason:rs||null,closed_at:now,last_contact_at:now}).eq('lead_id',id);if(r.error){$('#ferr').textContent=friendly(r.error);return;}
     await sb.from('lead_note').insert({lead_id:id,body:`Дууссан (${stageName(oc)}, ${from} шатанд)${rs?': '+rs:''}`});
