@@ -969,6 +969,9 @@ html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad,html[
 }
 </style>
 <style id="reel-owner-layout">
+/* Keep the rotating gradient border, but never swap the card's entrance animation on hover.
+   A single animation list avoids replaying the y/blur entrance on pointer exit. */
+#app .tasks .task{animation:bento-in .42s both,bento-border 3.6s linear infinite;animation-delay:calc(var(--i,0)*.08s),0s}
 /* Owner form: checkbox glyphs and their labels share a single baseline. */
 #of .window-directions{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-top:7px}
 #of .window-directions .chk{display:inline-flex;align-items:center;gap:7px;margin:0;white-space:nowrap}
