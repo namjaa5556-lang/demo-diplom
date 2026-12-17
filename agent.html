@@ -998,6 +998,14 @@ html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad,html[
 #reelEditor .reel-thumb{width:56px;height:68px;flex:none;position:relative;background:var(--soft);border-radius:8px;overflow:hidden}
 #reelEditor .reel-thumb img,#reelEditor .reel-thumb video{display:block;width:100%;height:100%;object-fit:cover}
 #reelEditor .reel-thumb span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:white;text-shadow:0 1px 4px #000}
+#reelEditor .reel-storyboard{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft);display:grid;gap:10px}
+#reelEditor .reel-story-steps{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:230px;overflow-y:auto;scrollbar-width:thin}
+#reelEditor .reel-story-step{display:grid;grid-template-columns:26px 1fr;gap:2px 6px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px;border-radius:9px;min-width:0;cursor:pointer}
+#reelEditor .reel-story-step>span{grid-row:1/3;width:24px;height:24px;display:grid;place-items:center;background:var(--al);color:var(--navy2);border-radius:7px;font-size:10px;font-weight:700}
+#reelEditor .reel-story-step b{font-size:12px;line-height:1.2}
+#reelEditor .reel-story-step small{font-size:10px;color:var(--mut);margin:0}
+#reelEditor .reel-story-step.on{border-color:var(--accent);background:var(--al)}
+@media(max-width:480px){#reelEditor .reel-story-steps{grid-template-columns:1fr}}
 #reelEditor .reel-clip-fields{flex:1;min-width:0}
 #reelEditor .reel-clip-fields>label{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #reelEditor .reel-clip-settings{display:grid;grid-template-columns:minmax(65px,.5fr) minmax(0,1fr);gap:7px;margin-top:8px}
@@ -2681,6 +2689,7 @@ function reelLength(x,mode){
   return clampReel(Number(x.length)||SEG,1,max);
 }
 function plan(R){
+  if(R.mode==='studio')return studioPlan(R);
   const it=R.items.filter(x=>x.on);
   const segs=it.map((x,i)=>({
     item:x,img:x.img,kind:x.kind||'image',cap:x.cap,dur:reelLength(x,R.mode)+(i===0?INTRO:0),
@@ -2724,6 +2733,7 @@ function reelTransition(ctx,s,pv,i,u,R){
 function wrapLines(ctx,text,maxW){const out=[];let line='';for(const w of String(text).split(/\s+/)){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;}if(line)out.push(line);return out;}
 function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
 function drawFrame(ctx,t,R,P){
+  if(R.mode==='studio'){drawStudioFrame(ctx,t,R,P);return;}
   ctx.fillStyle='#13254a';ctx.fillRect(0,0,RW,RH);
   const {segs,outroAt,total}=P;
   if(t<outroAt){
@@ -2767,6 +2777,268 @@ function drawFrame(ctx,t,R,P){
     ctx.textAlign='left';
   }
 }
+// Editorial property story. Studio is a separate renderer, not a slideshow skin.
+const STUDIO={ink:'#242035',mut:'#645e74',paper:'#faf8f4',white:'#fff',iris:'#646ED9',violet:'#9564D9',sky:'#64A8D9',sand:'#D99564',lime:'#A8D964'};
+function studioDetails(l){
+  const trim=x=>String(x??'').trim();
+  const positive=x=>Number.isFinite(+x)&&+x>0?+x:null;
+  const methods=[];
+  if(l.accepts_cash!==false)methods.push('Бэлэн төлбөр');
+  if(l.loan_ok)methods.push('Банкны зээл');
+  if(l.accepts_barter)methods.push('Бартер'+(lBarter(l)?' · '+lBarter(l):''));
+  return {district:trim(l.district),address:trim(l.address),rooms:positive(l.rooms),area:positive(l.area_m2),floor:floorTxt(l)||'',condition:condTxt(l)||'',
+    buildingFloors:positive(l.building_floors),level:l.floor!=null&&l.floor!==''&&Number.isFinite(+l.floor)?+l.floor:null,
+    methods,terms:trim(l.payment_terms),certificate:!!l.certificate_ready,description:trim(l.description)};
+}
+function studioPages(text,limit=155){
+  const words=String(text||'').trim().split(/\s+/).filter(Boolean),out=[];let page='';
+  for(const w of words){if(page&&page.length+w.length+1>limit){out.push(page);page=w;}else page=page?page+' '+w:w;}
+  if(page)out.push(page);
+  return out;
+}
+function studioPlan(R){
+  const d=R.details||{},media=R.items.filter(x=>x.on),segs=[];
+  const push=(type,label,dur,data={})=>segs.push({type,label,dur,kind:'graphic',capAt:.6,transition:R.transition||'mix',...data});
+  // A custom motion-graphic opener differentiates Studio, while real photos/videos appear in dedicated scenes.
+  push('intro','Танилцуулга',4.6);
+  if(d.district||d.address)push('location','Байршил',4.6);
+  if(d.rooms||d.area||d.floor||d.condition)push('stats','Өрөө, талбай',5.4);
+  media.forEach((item,index)=>push('media',item.kind==='video'?'Байрны видео':'Байрны зураг',reelLength(item,'studio'),{
+    item,img:item.img,kind:item.kind||'image',cap:item.cap,index,mediaCount:media.length,transition:item.transition||R.transition||'mix'}));
+  const details=studioPages(d.description);
+  details.forEach((body,i)=>push('description','Онцлог мэдээлэл',Math.max(4.5,Math.min(7,body.length*.04)),{body,part:i+1,parts:details.length}));
+  push('price','Үнэ',4.8);
+  const conditions=[...(d.methods||[]),...(d.certificate?['Гэрчилгээ бэлэн']:[])];
+  if(conditions.length)push('conditions','Төлбөр, нөхцөл',5.2,{conditions});
+  studioPages(d.terms,130).forEach(body=>push('terms','Төлбөрийн нөхцөл',5.5,{body}));
+  push('contact','Холбоо барих',4.6);
+  let t=0;segs.forEach((scene,i)=>{scene.t0=t;scene.order=i;t+=scene.dur;});
+  return {segs,outroAt:segs[segs.length-1].t0,total:t,studio:true};
+}
+function studioRect(ctx,x,y,w,h,r,fill,stroke){
+  rrect(ctx,x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();}
+}
+function studioCircle(ctx,x,y,r,fill,stroke,width=2){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+}
+function studioLine(ctx,x1,y1,x2,y2,color,width=2){
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();
+}
+function studioShadow(ctx){ctx.shadowColor='rgba(46,37,86,.16)';ctx.shadowBlur=30;ctx.shadowOffsetY=15;}
+function studioCard(ctx,x,y,w,h,fill='#fff',radius=26){
+  ctx.save();studioShadow(ctx);studioRect(ctx,x,y,w,h,radius,fill);ctx.restore();
+}
+function studioText(ctx,text,x,y,font,fill=STUDIO.ink,align='left'){
+  ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=align;ctx.textBaseline='top';ctx.fillText(String(text??''),x,y);
+}
+function studioFit(ctx,text,x,y,maxW,maxLines,size,color=STUDIO.ink,align='left',weight='700',font='Inter, sans-serif'){
+  let lines,px=size;
+  text=String(text||'').trim();if(!text)return y;
+  for(;px>=18;px-=2){
+    ctx.font=weight+' '+px+'px '+font;lines=wrapLines(ctx,text,maxW);
+    if(lines.length<=maxLines&&lines.every(w=>ctx.measureText(w).width<=maxW))break;
+  }
+  px=Math.max(18,px);ctx.font=weight+' '+px+'px '+font;
+  if(lines.length>maxLines){lines=lines.slice(0,maxLines);lines[maxLines-1]=lines[maxLines-1]+'…';}
+  const safeLine=w=>{while(w.length>1&&ctx.measureText(w).width>maxW)w=w.slice(0,-2)+'…';return w;};
+  ctx.textAlign=align;ctx.textBaseline='top';ctx.fillStyle=color;
+  lines.forEach((line,i)=>ctx.fillText(safeLine(line),x,y+i*px*1.18));
+  return y+lines.length*px*1.18;
+}
+function studioReveal(ctx,u,delay,fn,dy=30,dx=0,scale=.96){
+  const a=ease((u-delay)/.66);if(a<=0)return;
+  ctx.save();ctx.globalAlpha*=a;ctx.translate(dx*(1-a),dy*(1-a));
+  if(scale!==1){ctx.translate(RW/2,640);ctx.scale(scale+(1-scale)*a,scale+(1-scale)*a);ctx.translate(-RW/2,-640);}
+  fn(a);ctx.restore();
+}
+function studioWordTitle(ctx,text,u,x,y,w,sz,maxLines=3){
+  // Reveal whole words in reading order while keeping every word in its final position.
+  let size=sz;let lines;
+  do{ctx.font='800 '+size+'px Inter, sans-serif';lines=wrapLines(ctx,text,w);if(lines.length<=maxLines)break;size-=2;}while(size>30);
+  if(lines.length>maxLines||lines.some(line=>ctx.measureText(line).width>w)){studioReveal(ctx,u,.15,()=>studioFit(ctx,text,x,y,w,maxLines,32,STUDIO.ink,'left','800'),18,0,1);return y+maxLines*32*1.18;}
+  let wordIndex=0;
+  lines.forEach((line,i)=>{
+    ctx.font='800 '+size+'px Inter, sans-serif';let dx=x;
+    for(const word of line.split(/\s+/)){
+      const ww=ctx.measureText(word+' ').width;if(dx+ww>x+w+2)break;
+      const a=ease((u-.18-wordIndex*.105)/.38);ctx.save();ctx.globalAlpha*=a;
+      studioText(ctx,word,dx,y+i*size*1.12+18*(1-a),'800 '+size+'px Inter, sans-serif');ctx.restore();dx+=ww;wordIndex++;
+    }
+  });
+  return y+lines.length*size*1.12;
+}
+function studioBackground(ctx,t){
+  const bg=ctx.createLinearGradient(0,0,RW,RH);bg.addColorStop(0,'#fffdf9');bg.addColorStop(.60,'#f5f2f8');bg.addColorStop(1,'#eaeffc');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,RW,RH);
+  const glow=(x,y,r,color)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,RW,RH);};
+  glow(670+Math.sin(t*.4)*22,150,250,'rgba(149,100,217,.14)');
+  glow(80,1030+Math.sin(t*.3)*16,330,'rgba(100,168,217,.18)');
+  ctx.save();ctx.globalAlpha*=.17;ctx.strokeStyle='#9588c6';ctx.lineWidth=2;
+  for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(-70,900+j*35);ctx.bezierCurveTo(175,780+j*45,510,1000+j*22,800,670+j*42);ctx.stroke();}
+  ctx.restore();
+}
+function studioChrome(ctx,s,P,u){
+  const number=String(s.order+1).padStart(2,'0'),total=String(P.segs.length).padStart(2,'0');
+  studioText(ctx,'DEMO REALTY',52,66,'800 23px Inter, sans-serif',STUDIO.ink);
+  studioText(ctx,number+' / '+total,668,69,'600 19px Inter, sans-serif',STUDIO.mut,'right');
+  studioLine(ctx,52,112,668,112,'#ddd9e6',2);
+  studioLine(ctx,52,112,52+616*clampReel((s.t0+u)/P.total,0,1),112,STUDIO.iris,4);
+  studioCircle(ctx,60,151,5,STUDIO.iris);
+  studioText(ctx,s.label.toUpperCase(),78,143,'600 20px Inter, sans-serif',STUDIO.mut);
+  studioText(ctx,'ТУРШИЛТ',668,145,'600 16px Inter, sans-serif',STUDIO.mut,'right');
+  // Keep lower area clear for the platform's caption and controls.
+}
+function studioHeadline(ctx,eyebrow,title,u){
+  studioReveal(ctx,u,0,()=>studioText(ctx,eyebrow,52,205,'italic 28px Lora, Georgia, serif',STUDIO.mut),18,0,1);
+  studioReveal(ctx,u,.14,()=>studioFit(ctx,title,52,248,616,2,58,STUDIO.ink,'left','800'),26,0,1);
+}
+function studioImage(ctx,img,x,y,w,h,t,mode='cover'){
+  const iw=img?.videoWidth||img?.naturalWidth||img?.width,ih=img?.videoHeight||img?.naturalHeight||img?.height;
+  studioCard(ctx,x,y,w,h,'#e4e2ed',28);
+  if(!iw||!ih||(img?.tagName==='VIDEO'&&img.readyState<2))return false;
+  ctx.save();rrect(ctx,x,y,w,h,28);ctx.clip();
+  const scale=(mode==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih))*(1+.035*clampReel(t,0,1));
+  const ww=iw*scale,hh=ih*scale;ctx.drawImage(img,x+(w-ww)/2,y+(h-hh)/2,ww,hh);
+  ctx.restore();return true;
+}
+function studioBuilding(ctx,x,y,w,h,u){
+  // Abstract architectural graphic, not a depiction or floor plan of the listing.
+  ctx.save();rrect(ctx,x,y,w,h,30);ctx.clip();
+  const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,'#29234f');g.addColorStop(.6,'#646ED9');g.addColorStop(1,'#9ac5e4');
+  ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  studioCircle(ctx,x+w*.76,y+h*.26,70,'#f5d8b9');
+  const blocks=[{x:.10,w:.22,h:.55,c:'#343257'},{x:.39,w:.25,h:.74,c:'#262442'},{x:.70,w:.20,h:.39,c:'#4a4273'}];
+  blocks.forEach((b,i)=>{const p=ease((u-.35-i*.18)/.8),bw=w*b.w,bh=h*b.h*p,bx=x+w*b.x,by=y+h-bh;
+    studioRect(ctx,bx,by,bw,bh,4,b.c);
+    for(let row=0;row<Math.floor(bh/42);row++)for(let col=0;col<3;col++){ctx.fillStyle=(row+col+i)%4===0?'#f2e0ba':'rgba(236,230,252,.35)';ctx.fillRect(bx+12+col*(bw-18)/3,by+15+row*42,10,14);}
+  });
+  ctx.restore();
+  studioRect(ctx,x+16,y+h-42,188,26,12,'#ffffffde');
+  studioText(ctx,'ЗАГВАР ДҮРСЛЭЛ',x+27,y+h-37,'600 13px Inter, sans-serif',STUDIO.ink);
+}
+function studioPin(ctx,x,y,u){
+  const a=ease(u/.8);
+  ctx.save();ctx.translate(x,y+25*(1-a));
+  for(let i=0;i<3;i++)studioCircle(ctx,0,0,84+i*34,null,'rgba(100,110,217,'+(0.22-i*.045)+')',3);
+  const g=ctx.createLinearGradient(-52,-72,52,60);g.addColorStop(0,STUDIO.violet);g.addColorStop(1,'#4d55af');
+  ctx.beginPath();ctx.moveTo(0,82);ctx.bezierCurveTo(-21,52,-65,6,-65,-35);ctx.bezierCurveTo(-65,-116,65,-116,65,-35);ctx.bezierCurveTo(65,6,21,52,0,82);ctx.fillStyle=g;ctx.fill();
+  studioCircle(ctx,0,-34,24,'#fff');ctx.restore();
+}
+function studioIcon(ctx,type,x,y,color=STUDIO.iris){
+  ctx.save();ctx.translate(x,y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
+  if(type==='check'){studioCircle(ctx,0,0,20,color);ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(-2,8);ctx.lineTo(10,-7);ctx.stroke();}
+  else if(type==='rooms'){ctx.strokeRect(-19,-19,38,38);ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(0,19);ctx.moveTo(0,0);ctx.lineTo(19,0);ctx.stroke();}
+  else if(type==='area'){ctx.strokeRect(-18,-18,36,36);ctx.beginPath();ctx.moveTo(-10,10);ctx.lineTo(10,-10);ctx.moveTo(2,-10);ctx.lineTo(10,-10);ctx.lineTo(10,-2);ctx.stroke();}
+  else{ctx.strokeRect(-15,-22,30,44);for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-9,-12+i*12);ctx.lineTo(9,-12+i*12);ctx.stroke();}}
+  ctx.restore();
+}
+function studioNumber(ctx,value,u,decimals=0){
+  const f=ease(u/.9),n=Number(value)*f;
+  return n.toLocaleString('mn-MN',{maximumFractionDigits:decimals,minimumFractionDigits:0});
+}
+function studioDrawScene(ctx,s,u,R,P){
+  u=clampReel(u,0,s.dur);const d=R.details||{};
+  ctx.save();studioBackground(ctx,s.t0+u);studioChrome(ctx,s,P,u);
+  if(s.type==='intro'){
+    studioReveal(ctx,u,0,()=>studioText(ctx,'Онцлох үл хөдлөх хөрөнгө',52,205,'italic 30px Lora, Georgia, serif',STUDIO.mut),20,0,1);
+    studioWordTitle(ctx,R.title||'Байрны мэдээлэл',u,52,253,616,60,3);
+    studioReveal(ctx,u,.45,()=>{studioCard(ctx,76,470,568,510);studioBuilding(ctx,76,470,568,510,u);},45,0,.92);
+    studioReveal(ctx,u,1.03,()=>{if(d.district)studioFit(ctx,d.district,360,1012,594,1,29,STUDIO.mut,'center','600');},15,0,1);
+  }else if(s.type==='location'){
+    studioHeadline(ctx,'Хаана байрладаг вэ?','БАЙРШИЛ',u);
+    studioReveal(ctx,u,.3,()=>{
+      studioCard(ctx,52,374,616,570);studioPin(ctx,360,551,u-.3);
+      const bottom=studioFit(ctx,d.district||'Хаяг',360,700,532,2,40,STUDIO.ink,'center');
+      if(d.address&&d.address!==d.district)studioFit(ctx,d.address,360,Math.max(795,bottom+14),526,3,29,STUDIO.mut,'center','500');
+    },45,0,.94);
+  }else if(s.type==='stats'){
+    studioHeadline(ctx,'Таны шинэ орон зай','БАЙРНЫ ҮЗҮҮЛЭЛТ',u);
+    const entries=[];if(d.rooms)entries.push({v:d.rooms,unit:'ӨРӨӨ',ic:'rooms',c:'#4d55af',bg:'#e9eafa'});
+    if(d.area)entries.push({v:d.area,unit:'М² ТАЛБАЙ',ic:'area',c:'#754db3',bg:'#f0eafb'});
+    entries.forEach((it,i)=>studioReveal(ctx,u,.30+i*.18,()=>{
+      const w=entries.length===1?616:299,x=52+i*(w+18);studioCard(ctx,x,400,w,286);
+      studioCircle(ctx,x+50,448,29,it.bg);studioIcon(ctx,it.ic,x+50,448,it.c);
+      studioText(ctx,studioNumber(ctx,it.v,u-.5-i*.18,it.v%1?2:0),x+25,497,'800 77px Inter, sans-serif',it.c);
+      studioText(ctx,it.unit,x+26,614,'700 22px Inter, sans-serif',STUDIO.mut);
+    },45,0,.92));
+    if(d.floor)studioReveal(ctx,u,.85,()=>{
+      const y=entries.length?715:400;studioCard(ctx,52,y,616,123);studioCircle(ctx,100,y+60,32,'#e8f0f9');studioIcon(ctx,'building',100,y+60,'#3476a6');
+      studioFit(ctx,d.floor,149,y+38,465,2,33,STUDIO.ink,'left','700');
+      if(d.buildingFloors&&d.level>0&&d.level<=d.buildingFloors){
+        const p=clampReel(d.level/d.buildingFloors,0,1)*ease((u-.9)/.9);studioRect(ctx,151,y+100,470,7,3,'#e7e4ef');studioRect(ctx,151,y+100,470*p,7,3,STUDIO.sky);
+      }
+    },28,0,1);
+    if(d.condition)studioReveal(ctx,u,1.1,()=>{
+      const y=entries.length?(d.floor?859:715):(d.floor?544:400);studioRect(ctx,52,y,616,103,22,'#ffffffce','#dedbea');studioFit(ctx,d.condition,76,y+27,568,2,29,STUDIO.mut,'left','600');
+    },18,0,1);
+  }else if(s.type==='media'){
+    studioHeadline(ctx,'Байрыг илүү ойроос',s.kind==='video'?'ВИДЕО ҮЗҮҮЛЭЛТ':'ЗУРГАН ТАНИЛЦУУЛГА',u);
+    studioReveal(ctx,u,.08,()=>{
+      const iw=s.img?.videoWidth||s.img?.naturalWidth||s.img?.width||1,ih=s.img?.videoHeight||s.img?.naturalHeight||s.img?.height||1;
+      const landscape=iw/ih>1.15,w=landscape?616:526,h=landscape?440:544,x=(RW-w)/2,y=landscape?430:377;
+      // The white editorial layout remains visible around the clip.
+      studioRect(ctx,x+13,y-14,w-15,h,26,'#cfcae5');
+      studioImage(ctx,s.img,x,y,w,h,u/s.dur);
+      studioRect(ctx,54,925,105,42,21,'#f0e9fb');studioText(ctx,(s.index+1)+' / '+s.mediaCount,106,934,'700 21px Inter, sans-serif','#5a4786','center');
+      studioFit(ctx,s.cap|| (s.kind==='video'?'Байрны видео':'Байрны зураг'),54,987,610,2,31,STUDIO.ink,'left','600');
+    },32,0,.94);
+  }else if(s.type==='description'||s.type==='terms'){
+    studioHeadline(ctx,s.type==='terms'?'Агентын оруулсан мэдээлэл':'Анхаарах онцлог',s.type==='terms'?'ТӨЛБӨРИЙН НӨХЦӨЛ':'ДЭЛГЭРЭНГҮЙ',u);
+    studioReveal(ctx,u,.36,()=>{
+      studioCard(ctx,52,395,616,575);
+      studioRect(ctx,76,423,74,9,4,STUDIO.iris);
+      studioText(ctx,s.type==='terms'?'Нөхцөл':'Байрны тухай',76,464,'600 25px Inter, sans-serif',STUDIO.mut);
+      studioFit(ctx,s.body,76,530,568,8,37,STUDIO.ink,'left','600');
+    },42,0,.95);
+  }else if(s.type==='price'){
+    studioHeadline(ctx,'Төсвөө төлөвлөөрэй','БАЙРНЫ ҮНЭ',u);
+    studioReveal(ctx,u,.35,()=>{
+      const g=ctx.createLinearGradient(52,400,668,850);g.addColorStop(0,'#302850');g.addColorStop(1,'#646ED9');
+      studioCard(ctx,52,400,616,465,g,30);
+      studioText(ctx,'ЗАРЫН ҮНЭ',88,467,'600 24px Inter, sans-serif','#ddd9f3');
+      const price=R.price||'Үнийг лавлаарай';
+      studioFit(ctx,price,88,556,544,3,64,'#fff','left','800');
+      const bar=ease((u-.55)/1.0);studioRect(ctx,88,788,530,7,4,'rgba(255,255,255,.25)');studioRect(ctx,88,788,530*bar,7,4,'#d6e9ff');
+    },40,0,.92);
+    studioReveal(ctx,u,1.0,()=>studioFit(ctx,'Дэлгэрэнгүйг агентаас лавлаарай',360,921,590,2,28,STUDIO.mut,'center','500'),18,0,1);
+  }else if(s.type==='conditions'){
+    studioHeadline(ctx,'Зарын бүртгэлд оруулсан','БОЛОМЖУУД',u);
+    s.conditions.forEach((item,i)=>studioReveal(ctx,u,.35+i*.35,()=>{
+      const dense=s.conditions.length>3,h=dense?116:133,gap=dense?134:160;const y=398+i*gap;studioCard(ctx,52,y,616,h);studioIcon(ctx,'check',104,y+h/2,i===s.conditions.length-1&&item==='Гэрчилгээ бэлэн'?'#59842d':'#646ED9');
+      studioFit(ctx,item,150,y+29,480,2,31,STUDIO.ink,'left','700');
+    },32,45,1));
+  }else if(s.type==='contact'){
+    studioReveal(ctx,u,0,()=>studioText(ctx,'Та сонирхож байна уу?',52,210,'italic 30px Lora, Georgia, serif',STUDIO.mut),18,0,1);
+    studioWordTitle(ctx,'ДЭЛГЭРЭНГҮЙГ АСУУГААРАЙ',u,52,260,616,58,3);
+    studioReveal(ctx,u,.45,()=>{
+      const g=ctx.createLinearGradient(52,455,668,950);g.addColorStop(0,'#e7e9f9');g.addColorStop(1,'#f2e7fc');
+      studioCard(ctx,52,455,616,480,g,32);studioRect(ctx,86,491,76,76,20,'#4d55af');studioText(ctx,'DR',124,510,'800 34px Inter, sans-serif','#fff','center');
+      studioText(ctx,'Demo Realty',86,600,'800 37px Inter, sans-serif',STUDIO.ink);
+      if(R.phone){studioText(ctx,'Утас',86,672,'500 24px Inter, sans-serif',STUDIO.mut);studioFit(ctx,R.phone,86,714,548,2,58,STUDIO.ink,'left','800');}
+      studioRect(ctx,86,830,548,64,24,'#fff');studioText(ctx,'Messenger-ээр холбогдоорой',360,847,'600 25px Inter, sans-serif','#4d55af','center');
+    },40,0,.92);
+    studioReveal(ctx,u,1.0,()=>studioFit(ctx,R.title,360,978,616,2,29,STUDIO.mut,'center','500'),14,0,1);
+  }
+  ctx.restore();
+}
+function drawStudioFrame(ctx,t,R,P){
+  let i=P.segs.findIndex(s=>t>=s.t0&&t<s.t0+s.dur);if(i<0)i=P.segs.length-1;
+  const s=P.segs[i],u=Math.max(0,t-s.t0),p=P.segs[i-1];
+  const tr=s.transition==='mix'?['slide','wipe','fade','zoom','flash'][(i+4)%5]:s.transition;
+  const span=Math.min(.48,s.dur*.22);
+  if(!p||u>=span||tr==='cut'){studioDrawScene(ctx,s,u,R,P);return;}
+  const a=ease(u/span);ctx.save();ctx.beginPath();ctx.rect(0,0,RW,RH);ctx.clip();
+  studioDrawScene(ctx,p,p.dur-.001,R,P);
+  if(tr==='slide'){ctx.translate(RW*(1-a),0);studioDrawScene(ctx,s,u,R,P);}
+  else if(tr==='wipe'){ctx.beginPath();ctx.rect(0,0,RW*a,RH);ctx.clip();studioDrawScene(ctx,s,u,R,P);}
+  else if(tr==='zoom'){ctx.translate(RW/2,RH/2);ctx.scale(.84+.16*a,.84+.16*a);ctx.translate(-RW/2,-RH/2);ctx.globalAlpha*=a;studioDrawScene(ctx,s,u,R,P);}
+  else{ctx.globalAlpha*=a;studioDrawScene(ctx,s,u,R,P);if(tr==='flash'){ctx.globalAlpha=Math.sin(Math.PI*a)*.42;ctx.fillStyle='#fff';ctx.fillRect(0,0,RW,RH);}}
+  ctx.restore();
+}
+
 // ---- Media preparation, original synthesized music and real-time timeline ----
 function loadReelVideo(url){
   return new Promise((resolve,reject)=>{
@@ -2787,7 +3059,7 @@ async function prepareReelItem(it){
 }
 async function prepareReel(R){
   const active=R.items.filter(x=>x.on);
-  if(!active.length)throw new Error('Дор хаяж нэг зураг эсвэл видео сонгоно уу.');
+  if(!active.length&&R.mode!=='studio')throw new Error('Дор хаяж нэг зураг эсвэл видео сонгоно уу.');
   await Promise.all(active.map(prepareReelItem));
   const P=plan(R);if(P.total>180)throw new Error('Reel-ийн нийт хугацааг 180 секундээс бага болгоно уу.');
   return P;
@@ -2874,7 +3146,7 @@ async function renderReel(R,cv,onProg,signal,record=false){
     // Resume audio from the button gesture, before asynchronous media work.
     ac=await reelAudioContext(R);reelCheck(signal);
     const [P,buffer]=await Promise.all([prepareReel(R),ac?loadReelAudio(ac,R):null,
-      Promise.all(['700 46px Inter','500 20px Inter','600 40px Lora'].map(x=>document.fonts.load(x).catch(()=>{})))]);
+      Promise.all(['700 46px Inter','500 20px Inter','600 40px Lora','800 60px Inter','italic 30px Lora'].map(x=>document.fonts.load(x).catch(()=>{})))]);
     reelCheck(signal);
     stopReelVideos(R);
     for(const s of P.segs){if(s.kind==='video'){try{s.img.currentTime=0;}catch(e){}}}
@@ -2915,7 +3187,7 @@ function candidatesFallback(chunks){return chunks[0]?.type||'video/webm';}
 async function reelDlg(id){
   const l=S.listings.find(x=>x.listing_id===id);if(!l)return;
   const ph=photosOf(id),caps=autoCaps(l);
-  const R={id,title:l.title,price:priceText(l),phone:S.agent.phone||'',mode:'classic',music:'original',volume:90,transition:'mix',audioFile:null,blob:null,url:null,
+  const R={id,title:l.title,price:priceText(l),phone:S.agent.phone||'',details:studioDetails(l),mode:'classic',music:'original',volume:90,transition:'mix',audioFile:null,blob:null,url:null,
     items:ph.map((p,i)=>({url:p.file_url,kind:'image',cap:caps[i]||'',on:true,img:null,length:3,transition:'',local:false}))};
   const opts=(obj,value)=>Object.entries(obj).map(([k,v])=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(v)}</option>`).join('');
   openDlg(`<section class="reel-editor" id="reelEditor" data-mode="classic"><h2>Reel бичлэг үүсгэх</h2>
@@ -2923,18 +3195,19 @@ async function reelDlg(id){
     <div class="reelw"><div class="rl" id="rControls">
       <fieldset class="reel-modes"><legend>Бичлэгийн төрөл</legend>
         <label class="reel-mode"><input type="radio" name="rMode" value="classic" checked><span><b>Энгийн Reel</b><small>Өмнөх загвар · зураг бүр 3 сек, зөөлөн шилжилт</small></span></label>
-        <label class="reel-mode"><input type="radio" name="rMode" value="studio"><span><b>Студи Reel</b><small>Зураг + видео · хөдөлгөөнт эвлүүлэг, олон шилжилт</small></span></label>
+        <label class="reel-mode"><input type="radio" name="rMode" value="studio"><span><b>Студи Reel</b><small>Инфографик · байрны мэдээллээр автоматаар хөдөлгөөнт түүх бүтээнэ</small></span></label>
       </fieldset>
+      <div class="reel-storyboard advanced-only"><div><b>Автомат зохиомж</b><small class="muted">Зарын бүртгэлээс үүссэн хэсгүүд. Дурын хэсгийг дарж хараарай.</small></div><div id="rStoryboard" class="reel-story-steps" aria-label="Reel-ийн хэсгүүд"></div></div>
       <div><label for="rTitle">Эхэнд гарах гарчиг</label><input id="rTitle" value="${esc(R.title)}"></div>
       <div class="reel-panel"><div class="reel-panel-top"><div><b>Ая, хөгжим</b><small class="muted">Бэлэн ая сонгох эсвэл өөрийн аудиог оруулах</small></div></div>
         <div class="reel-audio"><div><label for="rMusic">Аяны сонголт</label><select id="rMusic">${opts(REEL_MUSIC,R.music)}</select></div><div><label for="rVolume">Дууны хэмжээ <span id="rVolumeTxt">90%</span></label><input type="range" id="rVolume" min="0" max="100" step="5" value="90"></div></div>
         <div id="rAudioRow" hidden><label for="rAudioFile">Өөрийн аудио (MP3, WAV, M4A, OGG)</label><input id="rAudioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"><small class="muted">Ая нь бичлэгийн хугацаанд давтагдана. Өөрийн файлын ашиглах эрхийг шалгана уу.</small></div>
       </div>
-      <div class="reel-panel advanced-only"><label for="rTransition">Ерөнхий шилжилт</label><select id="rTransition">${opts(REEL_TRANS,R.transition)}</select><small class="muted">Зураг бүр дээр тусад нь шилжилт сонгож болно.</small></div>
+      <div class="reel-panel advanced-only"><label for="rTransition">Ерөнхий шилжилт</label><select id="rTransition">${opts(REEL_TRANS,R.transition)}</select><small class="muted">Мэдээллийн карт, зураг, видео хоорондын шилжилт. Медиа бүрд тусад нь сонгож болно.</small></div>
       <div class="reel-panel-top"><div><b>Зураг, видео</b> <span class="chip" id="rCount"></span><small class="muted">Зарын зургуудыг автоматаар оруулсан. Дарааллыг сумнуудаар солино.</small></div>
       <button type="button" class="btn sm" id="rUploadBtn">${I('plus')} Файл нэмэх</button><input type="file" id="rUpload" multiple accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov" hidden></div>
-      <div id="rItems"></div><div class="muted reel-note advanced-only">Видео эхнээсээ тоглоно; видеоноос гарах дууг хааж, сонгосон аяыг ашиглана. Зургууд болон видеог 9:16 хэмжээнд тааруулан голоор тайрна.</div>
-      <div class="grid"><div><label for="rPrice">Төгсгөлд гарах үнэ</label><input id="rPrice" value="${esc(R.price)}"></div><div><label for="rPhone">Утасны дугаар</label><input id="rPhone" inputmode="tel" value="${esc(R.phone)}"></div></div>
+      <div id="rItems"></div><div class="muted reel-note advanced-only">Видео эхнээсээ тоглоно; видеоноос гарах дууг хааж, сонгосон аяыг ашиглана. Зураг, видео нь инфографик доторх хүрээтэй карт болж гарна. Зураггүй ч зарын мэдээллээр Reel үүсгэж болно.</div>
+      <div class="grid"><div><label for="rPrice">Бичлэгт гарах үнэ</label><input id="rPrice" value="${esc(R.price)}"></div><div><label for="rPhone">Утасны дугаар</label><input id="rPhone" inputmode="tel" value="${esc(R.phone)}"></div></div>
       <div><label for="rDesc">Facebook дээрх тайлбар</label><textarea id="rDesc" rows="4">${esc(fbText(l))}</textarea></div>
     </div><div class="rr reel-preview">
       <div class="reel-preview-title"><b>Урьдчилан харах</b><span class="chip" id="rDuration">0 сек</span></div>
@@ -2944,7 +3217,8 @@ async function reelDlg(id){
       <div class="err" id="rErr" role="alert"></div><div class="acts" id="rActs"></div>
     </div></div><div class="acts"><button type="button" class="btn" id="rBack">${I('back')}Зар руу буцах</button></div></section>`,true);
   const root=$('#reelEditor'),q=s=>root.querySelector(s),dialog=$('#dlg');
-  let disposed=false,busy=false,adding=false,publishing=false,controller=null,previewVersion=0;
+  let disposed=false,busy=false,adding=false,publishing=false,controller=null,previewVersion=0,previewScene=0;
+  const hasReelContent=()=>R.mode==='studio'||R.items.some(x=>x.on);
   const err=e=>{if(!disposed)q('#rErr').textContent=e instanceof Error?e.message:String(e||'');};
   const stat=t=>{if(!disposed&&q('#rStat').textContent!==t)q('#rStat').textContent=t;};
   const cleanItem=it=>{if(it.kind==='video'&&it.img){it.img.pause();it.img.removeAttribute('src');it.img.load();}if(it.local)URL.revokeObjectURL(it.url);};
@@ -2955,11 +3229,17 @@ async function reelDlg(id){
   };
   root.addEventListener('reel:dispose',cleanup,{once:true});dialog.addEventListener('close',cleanup);
   q('#rBack').onclick=()=>listingDlg(id);q('#rUploadBtn').onclick=()=>q('#rUpload').click();
-  function setMode(mode){R.mode=mode;root.dataset.mode=mode;root.querySelectorAll('[name=rMode]').forEach(x=>x.checked=x.value===mode);}
+  function setMode(mode){R.mode=mode;previewScene=0;root.dataset.mode=mode;root.querySelectorAll('[name=rMode]').forEach(x=>x.checked=x.value===mode);}
   function updateSummary(){
     q('#rCount').textContent=R.items.filter(x=>x.on).length+' / '+R.items.length;
-    q('#rDuration').textContent=plan(R).total.toFixed(1)+' сек';
-    if(!busy){q('#rPreview').disabled=adding||publishing||!R.items.some(x=>x.on);}
+    const story=plan(R);
+    q('#rDuration').textContent=story.total.toFixed(1)+' сек';
+    if(R.mode==='studio'){
+      previewScene=Math.max(0,Math.min(previewScene,story.segs.length-1));
+      const stepMarkup=story.segs.map((s,i)=>`<button type="button" class="reel-story-step ${i===previewScene?'on':''}" data-scene="${i}" aria-pressed="${i===previewScene}" ${busy?'disabled':''}><span>${String(i+1).padStart(2,'0')}</span><b>${esc(s.label)}</b><small>${s.dur.toFixed(1)} сек</small></button>`).join('');
+      if(q('#rStoryboard').innerHTML!==stepMarkup)q('#rStoryboard').innerHTML=stepMarkup;
+    }
+    if(!busy){q('#rPreview').disabled=adding||publishing||!hasReelContent();}
   }
   function syncAudio(){
     q('#rAudioRow').hidden=R.music!=='custom';q('#rVolume').disabled=R.music==='none'||busy;
@@ -2970,7 +3250,7 @@ async function reelDlg(id){
       <div class="reel-thumb">${x.kind==='video'?'<video src="'+esc(x.url)+'" muted playsinline preload="metadata"></video><span>▶</span>':'<img src="'+esc(x.url)+'" alt="" crossorigin="anonymous">'}</div>
       <div class="reel-clip-fields"><label for="cap${i}">${i+1}-р ${x.kind==='video'?'видео':'зураг'}${x.local?' · '+esc(x.name||'Файл'):''}</label><input id="cap${i}" data-cap="${i}" value="${esc(x.cap)}" placeholder="Гарах бичвэр">
         <div class="reel-clip-settings advanced-only"><div><label for="len${i}">Хугацаа (сек)</label><input id="len${i}" data-len="${i}" type="number" min="1" max="${x.kind==='video'?15:8}" step=".5" value="${reelLength(x,'studio')}"></div>
-        <div><label for="tr${i}">Шилжилт</label><select id="tr${i}" data-tr="${i}" ${i===0?'disabled':''}><option value="">Ерөнхий шилжилт</option>${opts(REEL_TRANS,x.transition)}</select></div></div></div>
+        <div><label for="tr${i}">Шилжилт</label><select id="tr${i}" data-tr="${i}"><option value="">Ерөнхий шилжилт</option>${opts(REEL_TRANS,x.transition)}</select></div></div></div>
       <div class="ord"><button type="button" class="btn sm ghost" data-up="${i}" ${i?'':'disabled'} aria-label="Дээш">↑</button>
         <button type="button" class="btn sm ghost" data-dn="${i}" ${i<R.items.length-1?'':'disabled'} aria-label="Доош">↓</button>
         <label class="chk" title="Бичлэгт оруулах"><input type="checkbox" data-on="${i}" aria-label="${i+1}-р файлыг бичлэгт оруулах" ${x.on?'checked':''}></label>
@@ -2980,7 +3260,7 @@ async function reelDlg(id){
   }
   function actions(){
     if(disposed)return;
-    q('#rActs').innerHTML=busy?'':R.blob?`<button type="button" class="btn sm" id="rAgain">${I('refresh')}Дахин үүсгэх</button><a class="btn sm" download="reel-${id}.${R.blob.type.includes('mp4')?'mp4':'webm'}" href="${R.url}">Татаж авах</a><button type="button" class="btn gold" id="rPub">${I('film')}Facebook Reel болгон нийтлэх</button>`:`<button type="button" class="btn pri" id="rGo" ${R.items.some(x=>x.on)&&!adding?'':'disabled'}>${I('film')}Бичлэг үүсгэх</button>`;
+    q('#rActs').innerHTML=busy?'':R.blob?`<button type="button" class="btn sm" id="rAgain">${I('refresh')}Дахин үүсгэх</button><a class="btn sm" download="reel-${id}.${R.blob.type.includes('mp4')?'mp4':'webm'}" href="${R.url}">Татаж авах</a><button type="button" class="btn gold" id="rPub">${I('film')}Facebook Reel болгон нийтлэх</button>`:`<button type="button" class="btn pri" id="rGo" ${hasReelContent()&&!adding?'':'disabled'}>${I('film')}Бичлэг үүсгэх</button>`;
     if(q('#rGo'))q('#rGo').onclick=()=>run(true);
     if(q('#rAgain'))q('#rAgain').onclick=()=>run(true);
     if(q('#rPub'))q('#rPub').onclick=publish;
@@ -2999,16 +3279,18 @@ async function reelDlg(id){
   async function previewStill(){
     const version=++previewVersion;if(disposed||busy||R.blob)return;
     const cv=q('#rCv')||canvasView(),c=cv.getContext('2d');
-    if(!R.items.some(x=>x.on)){c.fillStyle='#14131b';c.fillRect(0,0,RW,RH);return;}
+    if(!hasReelContent()){c.fillStyle='#14131b';c.fillRect(0,0,RW,RH);return;}
     try{
       const P=await prepareReel(R);if(disposed||busy||version!==previewVersion||R.blob)return;
-      const s=P.segs[0];drawFrame(c,Math.min(s.capAt+1,s.dur-.4),R,P);
+      const s=P.segs[R.mode==='studio'?Math.min(previewScene,P.segs.length-1):0];
+      const frame=R.mode==='studio'?s.t0+Math.min(s.dur-.04,Math.max(.75,s.dur*.73)):Math.min(s.capAt+1,s.dur-.4);
+      drawFrame(c,frame,R,P);
       updateSummary();
     }catch(e){if(!disposed&&!busy&&version===previewVersion)err(e);}
   }
   function edited(){if(disposed||busy)return;err('');if(R.blob){releaseBlob();canvasView();stat('');}updateSummary();actions();previewStill();}
   async function run(record){
-    if(disposed||busy||adding||publishing||!R.items.some(x=>x.on))return;
+    if(disposed||busy||adding||publishing||!hasReelContent())return;
     if(R.music==='custom'&&!R.audioFile){err('Өөрийн аудио файл оруулна уу.');return;}
     err('');previewVersion++;if(record)releaseBlob();const cv=canvasView();
     controller=new AbortController();const signal=controller.signal;setBusy(true);stat('Медиа бэлтгэж байна…');
@@ -3078,6 +3360,8 @@ async function reelDlg(id){
   });
   root.addEventListener('click',e=>{
     if(busy||publishing||disposed)return;
+    const step=e.target.closest('[data-scene]');
+    if(step){previewScene=+step.dataset.scene;updateSummary();if(R.blob){q('#rView').innerHTML=`<video src="${R.url}" controls playsinline></video>`;const player=q('#rView video');player.addEventListener('loadedmetadata',()=>{player.currentTime=Math.min(player.duration-.05,plan(R).segs[previewScene].t0);},{once:true});}else previewStill();return;}
     const b=e.target.closest('[data-up],[data-dn],[data-rem]');if(!b)return;
     if(b.dataset.rem!=null){const [it]=R.items.splice(+b.dataset.rem,1);if(it)cleanItem(it);}
     else{const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;if(j<0||j>=R.items.length)return;[R.items[i],R.items[j]]=[R.items[j],R.items[i]];}
