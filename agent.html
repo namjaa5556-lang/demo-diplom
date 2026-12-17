@@ -909,6 +909,65 @@ dialog{border-radius:14px;box-shadow:0 24px 64px rgb(0 0 0/.22)}
 html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad,html[data-m=dark] aside .nav button[data-t=chats] .bd,html[data-m=dark] aside .nav button[data-t=viewings] .bd{background:var(--hl)!important;color:#0E1210!important}
 </style>
 <link rel="stylesheet" href="realty-theme.css">
+<style id="desktop-sidebar-scroll">
+/* One viewport-sized scroll container for the entire desktop sidebar.
+   Its children must grow to their full natural height, not be clipped. */
+@media (min-width:901px) {
+  #app .shell {grid-template-columns:248px minmax(0,1fr)!important}
+  #app .shell > aside {
+    position:fixed!important;
+    inset:0 auto 0 0!important;
+    width:248px!important;
+    height:100vh!important;
+    height:100dvh!important;
+    min-height:0!important;
+    max-height:100vh!important;
+    max-height:100dvh!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow-x:hidden!important;
+    overflow-y:scroll!important;
+    overscroll-behavior-y:contain!important;
+    scrollbar-width:thin!important;
+    scrollbar-color:var(--mut) var(--side)!important;
+    scrollbar-gutter:stable;
+    touch-action:pan-y;
+    z-index:20;
+  }
+  #app .shell > aside::-webkit-scrollbar {width:7px}
+  #app .shell > aside::-webkit-scrollbar-thumb {background:var(--mut);border-radius:8px}
+  #app .shell > aside::-webkit-scrollbar-track {background:var(--side)}
+  #app .shell > aside > * {flex-shrink:0!important}
+  #app .shell > aside > .apanel,
+  #app .shell > aside > .apanel > .nav {
+    flex:0 0 auto!important;
+    height:auto!important;
+    min-height:max-content!important;
+    max-height:none!important;
+    overflow:visible!important;
+    scrollbar-gutter:auto!important;
+  }
+  #app .shell > aside .nav > .ngrp,
+  #app .shell > aside .nav button {flex-shrink:0!important}
+  #app .shell > aside > .me {margin-top:auto!important}
+  #app .shell > main {grid-column:2;min-width:0}
+  #app .shell > aside .nav button:focus-visible {outline-offset:-2px}
+  /* Keep the theme picker usable outside the sidebar's scroll clipping. */
+  #app .shell > aside .me .tpop {
+    position:fixed!important;
+    left:256px!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:12px!important;
+    width:260px!important;
+    max-height:calc(100dvh - 24px);
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    z-index:41;
+  }
+}
+</style>
 <link rel="stylesheet" href="realty-calendar.css">
 <script src="realty-calendar.js"></script>
 </head>
@@ -1382,6 +1441,15 @@ function renderShell(){
   <div class="rail" id="rail" role="tablist" aria-label="Цэсний бүлэг"></div><div class="apanel"><div class="aph" id="aph"></div><nav class="nav" id="nav" aria-label="Үндсэн цэс"></nav><div class="syncl" id="syncL" aria-live="polite"></div>
   <a class="homel2" href="index.html">${I('back')}Нүүр хуудас руу</a></div><button class="aist" id="aiSt" type="button"></button><div class="me"><div class="av g">${esc(initials(S.agent.full_name))}</div><div><b>${esc(S.agent.full_name)}</b><small>Агент</small></div><span class="mth"></span><button id="out" title="Гарах" aria-label="Гарах">${I('out')}</button></div></aside>
   <main id="main"></main></div>`;
+  // Route desktop wheel/trackpad input exclusively to the sidebar,
+  // including at its scroll boundaries. Leave browser zoom and mobile alone.
+  const sidebar=$('#app .shell > aside');
+  sidebar.addEventListener('wheel',event=>{
+    if(!matchMedia('(min-width:901px)').matches||event.ctrlKey||event.deltaY===0||event.target.closest?.('.tpop'))return;
+    if(event.cancelable)event.preventDefault();
+    const unit=event.deltaMode===1?16:event.deltaMode===2?sidebar.clientHeight:1;
+    sidebar.scrollTop+=event.deltaY*unit;
+  },{passive:false});
   $('#rail').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=+b.dataset.g,ks=NAVG[g][1];
     if(ks.length===1)return go(ks[0]);S.navG=g;render.navOnly=true;render();render.navOnly=false;};
   $('#nav').onclick=e=>{if(e.target.closest('[data-more]'))return moreDlg();const b=e.target.closest('[data-t]');if(b){go(b.dataset.t);}};
