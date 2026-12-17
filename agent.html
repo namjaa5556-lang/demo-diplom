@@ -968,6 +968,61 @@ html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad,html[
   }
 }
 </style>
+<style id="reel-owner-layout">
+/* Owner form: checkbox glyphs and their labels share a single baseline. */
+#of .window-directions{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-top:7px}
+#of .window-directions .chk{display:inline-flex;align-items:center;gap:7px;margin:0;white-space:nowrap}
+#of .chk>input[type="checkbox"],#of .chk>input[type="radio"],
+#reelEditor input[type="radio"],#reelEditor input[type="checkbox"]{width:16px!important;height:16px!important;min-height:0!important;padding:0!important;margin:0!important;flex:0 0 16px;accent-color:var(--accent)}
+#of .chk{align-items:center}
+/* Reel editor — existing system colors, two selectable editing modes. */
+#reelEditor .reelw{grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:20px}
+#reelEditor .rl{max-height:68vh;min-width:0;overflow-y:auto;padding:2px 8px 8px 2px}
+#reelEditor .reel-modes{display:grid;grid-template-columns:1fr 1fr;gap:9px;border:0;padding:0;margin:0;min-width:0}
+#reelEditor .reel-modes legend{font-weight:600;font-size:13px;color:var(--mut);margin-bottom:6px}
+#reelEditor .reel-mode{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--card);cursor:pointer;margin:0}
+#reelEditor .reel-mode:has(input:checked){border-color:var(--accent);background:var(--al)}
+#reelEditor .reel-mode input{margin-top:3px!important}
+#reelEditor .reel-mode span{min-width:0}
+#reelEditor .reel-mode b{display:block;color:var(--ink);font-size:14px}
+#reelEditor small{display:block;font-size:11.5px;line-height:1.5;margin-top:2px}
+#reelEditor .reel-panel{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft);display:grid;gap:9px}
+#reelEditor .reel-panel-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#reelEditor .reel-audio{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.6fr);align-items:end;gap:12px}
+#reelEditor input[type="range"]{height:34px;min-height:0;padding:0;accent-color:var(--accent)}
+#reelEditor #rItems{display:grid;gap:8px;min-width:0}
+#reelEditor .reel-clip{padding:10px;align-items:center;min-width:0;gap:10px}
+#reelEditor .reel-thumb{width:56px;height:68px;flex:none;position:relative;background:var(--soft);border-radius:8px;overflow:hidden}
+#reelEditor .reel-thumb img,#reelEditor .reel-thumb video{display:block;width:100%;height:100%;object-fit:cover}
+#reelEditor .reel-thumb span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:white;text-shadow:0 1px 4px #000}
+#reelEditor .reel-clip-fields{flex:1;min-width:0}
+#reelEditor .reel-clip-fields>label{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#reelEditor .reel-clip-settings{display:grid;grid-template-columns:minmax(65px,.5fr) minmax(0,1fr);gap:7px;margin-top:8px}
+#reelEditor .reel-clip-settings input,#reelEditor .reel-clip-settings select{min-height:34px;font-size:12px;padding:5px 6px}
+#reelEditor .ord .btn{min-height:28px;padding:3px 8px}
+#reelEditor .ord .chk{align-items:center;margin:4px 0}
+#reelEditor .reel-note{font-size:12px;line-height:1.5}
+#reelEditor .reel-preview{min-width:0;gap:10px}
+#reelEditor .reel-preview-title{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
+#reelEditor .phone{width:min(100%,270px);border-color:var(--line2);background:#111113}
+#reelEditor #rStat{font-size:12px;min-height:18px}
+#reelEditor #rErr{overflow-wrap:anywhere;min-width:0;max-width:100%}
+#reelEditor #rActs{justify-content:center;margin-top:2px;flex-wrap:wrap}
+#reelEditor #rActs .btn{white-space:normal}
+#reelEditor [hidden],#reelEditor[data-mode="classic"] .advanced-only{display:none!important}
+@media(max-width:900px){
+  #reelEditor .reelw{grid-template-columns:minmax(0,1fr)}
+  #reelEditor .rl{max-height:none;padding:2px}
+  #reelEditor .reel-preview{padding-top:14px;border-top:1px solid var(--line)}
+}
+@media(max-width:480px){
+  #reelEditor .reel-modes,#reelEditor .reel-audio{grid-template-columns:1fr}
+  #reelEditor .reel-clip{gap:6px;padding:7px}
+  #reelEditor .reel-thumb{width:42px;height:56px}
+  #reelEditor .reel-clip-settings{grid-template-columns:1fr}
+  #of .window-directions{gap:9px 13px}
+}
+</style>
 <link rel="stylesheet" href="realty-calendar.css">
 <script src="realty-calendar.js"></script>
 </head>
@@ -1674,7 +1729,7 @@ function vMap(){const f=S.mf||(S.mf={st:'open',leads:true});
     box.addEventListener('click',e=>{const b=e.target.closest('[data-ol]');if(b){e.stopPropagation();listingDlg(+b.dataset.ol);}const c=e.target.closest('[data-old]');if(c){e.stopPropagation();leadDlg(+c.dataset.old);}});
     setTimeout(()=>m.invalidateSize(),100);}).catch(e=>{$('#allMap').innerHTML=`<div class="err" style="padding:14px">${esc(e.message)}</div>`;});
 }
-function openDlg(html,wide=false){if(typeof DIRTY!=='undefined')DIRTY=false;$('#dlgBody').innerHTML=html;setTimeout(()=>typeof mntHints==='function'&&mntHints($('#dlgBody')),0);const d=$('#dlg');d.classList.toggle('wide',wide);$('#dlgBody').oninput=null;$('#dlgBody').onclick=null;if(!d.open)d.showModal();}
+function openDlg(html,wide=false){document.getElementById('reelEditor')?.dispatchEvent(new Event('reel:dispose'));if(typeof DIRTY!=='undefined')DIRTY=false;$('#dlgBody').innerHTML=html;setTimeout(()=>typeof mntHints==='function'&&mntHints($('#dlgBody')),0);const d=$('#dlg');d.classList.toggle('wide',wide);$('#dlgBody').oninput=null;$('#dlgBody').onclick=null;if(!d.open)d.showModal();}
 const closeDlg=()=>$('#dlg').close();
 function listingDlg(id){
   const l=S.listings.find(x=>x.listing_id===id)||{status:'active',loan_ok:false,certificate_ready:false};
@@ -1687,7 +1742,7 @@ function listingDlg(id){
   const media=id?`<div class="card" style="box-shadow:none;background:var(--gold2);border-color:#eadcb8;padding:12px 14px;margin-bottom:14px">
    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 220px"><b>Зураг ба Reel бичлэг</b><div class="muted" style="font-size:13px">${ph.length?ph.length+' зураг':'Зураг нэмбэл зарын мэдээллээр Reel бичлэг автоматаар үүснэ'}${rl.length?` · <a href="${esc(rl[0].post_url)}" target="_blank" rel="noopener">Сүүлийн Reel</a>`:''}</div></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn sm" for="phIn">${I('plus')}Зураг нэмэх</label><input id="phIn" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple hidden>
-   <button type="button" class="btn sm gold" id="mkReel" ${ph.length<2?'disabled title="Дор хаяж 2 зураг хэрэгтэй"':''}>${I('film')}Reel бичлэг үүсгэх</button></div></div>
+   <button type="button" class="btn sm gold" id="mkReel">${I('film')}Reel бичлэг үүсгэх</button></div></div>
    ${ph.length?`<div class="thumbs">${ph.map(p=>`<div class="th"><img src="${esc(p.file_url)}" alt="" loading="lazy"><button type="button" data-delph="${p.photo_id}" aria-label="Зураг устгах">×</button></div>`).join('')}</div>`:''}
    <div class="muted" id="phStat" style="font-size:12.5px"></div></div>`:'';
   const share=id?`<div class="card" style="box-shadow:none;background:var(--soft);padding:12px 14px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
@@ -2612,14 +2667,57 @@ function autoCaps(l){
 }
 function fbText(l){return ['🧪 ТУРШИЛТ — бодит зар биш (дипломын ажил)','',l.title,`📍 ${l.district}${l.address?', '+l.address:''}`,`📐 ${l.rooms} өрөө · ${l.area_m2} м²${floorTxt(l)?' · '+floorTxt(l):''}`,`💰 ${priceText(l)}`,`💳 ${payTxt(l)}`,...(hasLoc(l)?[`🗺 Байршил: ${gmap(l.lat,l.lng)}`]:[]),'','💬 Дэлгэрэнгүйг Messenger-ээр асуугаарай: https://m.me/1403309392874103'].join('\n');}
 
-// ---- Бичлэгийн хөдөлгүүр: canvas дээр кадр бүрийг зурна ----
+// Reel timeline: classic slideshow plus an original, editable motion preset.
 const RW=720,RH=1280,INTRO=2.6,SEG=3.0,OUTRO=3.4,FADE=.45;
-function plan(R){const it=R.items.filter(x=>x.on);const segs=it.map((x,i)=>({img:x.img,cap:x.cap,dur:SEG+(i===0?INTRO:0),capAt:i===0?INTRO:.25}));
-  let t=0;for(const s of segs){s.t0=t;t+=s.dur;}return {segs,outroAt:t,total:t+OUTRO};}
-const ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3);
-function cover(ctx,img,scale,dx,dy,alpha=1){const k=Math.max(RW/img.width,RH/img.height)*scale;const w=img.width*k,h=img.height*k;
-  ctx.globalAlpha=alpha;ctx.drawImage(img,(RW-w)/2+dx,(RH-h)/2+dy,w,h);ctx.globalAlpha=1;}
-function kb(ctx,s,i,u,alpha){const p=u/s.dur;const dir=i%2?1:-1;cover(ctx,s.img,1.06+.10*p,dir*28*(p-.5),-14*(p-.5),alpha);}
+const REEL_TRANS={mix:'Автомат (ээлжилсэн)',fade:'Зөөлөн уусалт',slide:'Гулсах',zoom:'Ойртох',wipe:'Арчих',flash:'Гэрэл цацрах',cut:'Шууд солих'};
+const REEL_MUSIC={original:'Анхны энгийн аялгуу',elegant:'Elegant · төгөлдөр хуурын өнгө',upbeat:'Upbeat · эрчтэй',calm:'Calm · тайван',none:'Ая оруулахгүй',custom:'Өөрийн аудио файл'};
+const clampReel=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function reelLength(x,mode){
+  if(mode==='classic')return SEG;
+  const max=x.kind==='video'?15:8;
+  return clampReel(Number(x.length)||SEG,1,max);
+}
+function plan(R){
+  const it=R.items.filter(x=>x.on);
+  const segs=it.map((x,i)=>({
+    item:x,img:x.img,kind:x.kind||'image',cap:x.cap,dur:reelLength(x,R.mode)+(i===0?INTRO:0),
+    capAt:i===0?INTRO:.25,transition:R.mode==='classic'?'fade':(x.transition||R.transition||'mix')
+  }));
+  let t=0;for(const s of segs){s.t0=t;t+=s.dur;}
+  return {segs,outroAt:t,total:segs.length?t+OUTRO:0};
+}
+const ease=x=>1-Math.pow(1-clampReel(x,0,1),3);
+function cover(ctx,img,scale,dx,dy,alpha=1){
+  const iw=img?.videoWidth||img?.naturalWidth||img?.width,ih=img?.videoHeight||img?.naturalHeight||img?.height;
+  if(!iw||!ih||(img?.tagName==='VIDEO'&&img.readyState<2))return;
+  const k=Math.max(RW/iw,RH/ih)*scale,w=iw*k,h=ih*k;
+  ctx.save();ctx.globalAlpha=clampReel(alpha,0,1);ctx.drawImage(img,(RW-w)/2+dx,(RH-h)/2+dy,w,h);ctx.restore();
+}
+function kb(ctx,s,i,u,alpha,motion=false,dx=0,scale=1){
+  const p=clampReel(u/s.dur,0,1),dir=i%2?1:-1;
+  if(s.kind==='video'){cover(ctx,s.img,(motion?1.02:1)*scale,dx,0,alpha);return;}
+  const z=motion?(i%3===1?1.20-.13*p:1.05+.15*p):1.06+.10*p;
+  cover(ctx,s.img,z*scale,dx+dir*(motion?42:28)*(p-.5),-14*(p-.5),alpha);
+}
+function reelTransition(ctx,s,pv,i,u,R){
+  const adv=R.mode==='studio';
+  const kind=s.transition==='mix'?['slide','zoom','wipe','flash','fade'][(i-1)%5]:s.transition;
+  const duration=Math.min(adv?.65:FADE,s.dur*.35);
+  if(!pv||u>=duration||kind==='cut'){kb(ctx,s,i,u,1,adv);return;}
+  const a=ease(u/duration),old=()=>kb(ctx,pv,i-1,pv.dur,1,adv);
+  if(kind==='slide'){
+    kb(ctx,pv,i-1,pv.dur,1,adv,-RW*a);
+    kb(ctx,s,i,u,1,adv,RW*(1-a));
+  }else if(kind==='zoom'){
+    kb(ctx,pv,i-1,pv.dur,1,adv,0,1+.20*a);
+    kb(ctx,s,i,u,a,adv,0,1+.24*(1-a));
+  }else if(kind==='wipe'){
+    old();ctx.save();ctx.beginPath();ctx.rect(0,0,RW*a,RH);ctx.clip();kb(ctx,s,i,u,1,adv);ctx.restore();
+  }else if(kind==='flash'){
+    old();kb(ctx,s,i,u,a,adv);ctx.save();ctx.globalAlpha=.65*Math.sin(Math.PI*a);ctx.fillStyle='#fff';ctx.fillRect(0,0,RW,RH);ctx.restore();
+  }else{old();kb(ctx,s,i,u,a,adv);}
+}
+
 function wrapLines(ctx,text,maxW){const out=[];let line='';for(const w of String(text).split(/\s+/)){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;}if(line)out.push(line);return out;}
 function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
 function drawFrame(ctx,t,R,P){
@@ -2627,7 +2725,7 @@ function drawFrame(ctx,t,R,P){
   const {segs,outroAt,total}=P;
   if(t<outroAt){
     let i=segs.findIndex(s=>t>=s.t0&&t<s.t0+s.dur);if(i<0)i=segs.length-1;const s=segs[i],u=t-s.t0;
-    if(i>0&&u<FADE){const pv=segs[i-1];kb(ctx,pv,i-1,pv.dur,1);kb(ctx,s,i,u,ease(u/FADE));}else kb(ctx,s,i,u,1);
+    if(i>0)reelTransition(ctx,s,segs[i-1],i,u,R);else kb(ctx,s,i,u,1,R.mode==='studio');
     const g=ctx.createLinearGradient(0,RH*.45,0,RH);g.addColorStop(0,'rgba(10,20,45,0)');g.addColorStop(1,'rgba(10,20,45,.88)');ctx.fillStyle=g;ctx.fillRect(0,0,RW,RH);
     const g2=ctx.createLinearGradient(0,0,0,220);g2.addColorStop(0,'rgba(10,20,45,.55)');g2.addColorStop(1,'rgba(10,20,45,0)');ctx.fillStyle=g2;ctx.fillRect(0,0,RW,220);
     // Дээд талын явцын зурвас
@@ -2644,7 +2742,14 @@ function drawFrame(ctx,t,R,P){
     // Зураг бүрийн бичвэр — нэг нэгээрээ гарч ирнэ
     if(s.cap&&u>=s.capAt){const v=u-s.capAt,a=ease(v/FADE)*(1-ease((u-(s.dur-.3))/.3));
       ctx.font='700 46px Inter, sans-serif';const lines=wrapLines(ctx,s.cap,RW-140).slice(0,4);const lh=58,h=lines.length*lh;const y=RH-150-h+40*(1-ease(v/FADE));
-      ctx.globalAlpha=a;ctx.fillStyle='#b8913a';rrect(ctx,48,y-8,8,h+4,4);ctx.fill();ctx.fillStyle='#fff';ctx.textBaseline='top';lines.forEach((ln,k)=>ctx.fillText(ln,74,y+k*lh));ctx.textBaseline='middle';ctx.globalAlpha=1;}
+      ctx.globalAlpha=a;
+      if(R.mode==='studio'){
+        ctx.save();ctx.translate(-32*(1-ease(v/.5)),0);
+        ctx.fillStyle='rgba(9,9,15,.72)';rrect(ctx,32,y-26,RW-64,h+47,22);ctx.fill();
+        ctx.fillStyle='#9564D9';rrect(ctx,46,y-8,8,h+4,4);ctx.fill();
+        ctx.fillStyle='#fff';ctx.textBaseline='top';lines.forEach((ln,k)=>ctx.fillText(ln,74,y+k*lh));ctx.restore();ctx.textBaseline='middle';
+      }else{ctx.fillStyle='#b8913a';rrect(ctx,48,y-8,8,h+4,4);ctx.fill();ctx.fillStyle='#fff';ctx.textBaseline='top';lines.forEach((ln,k)=>ctx.fillText(ln,74,y+k*lh));ctx.textBaseline='middle';}
+      ctx.globalAlpha=1;}
   }else{
     const u=t-outroAt,last=segs[segs.length-1];if(last){cover(ctx,last.img,1.18,0,0,1);}ctx.fillStyle='rgba(19,37,74,'+(.55+.35*ease(u/.6))+')';ctx.fillRect(0,0,RW,RH);
     ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2659,81 +2764,323 @@ function drawFrame(ctx,t,R,P){
     ctx.textAlign='left';
   }
 }
-// ---- Энгийн аялгуу (Web Audio, зохиогчийн эрхгүй) ----
-function scheduleMusic(ac,out,total){
-  const m=ac.createGain();m.gain.setValueAtTime(0,0);m.gain.linearRampToValueAtTime(1.8,ac.currentTime+.8);m.gain.setValueAtTime(1.8,ac.currentTime+total-1.6);m.gain.linearRampToValueAtTime(0,ac.currentTime+total);
-  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;m.connect(lp);lp.connect(out);
-  const f=n=>440*Math.pow(2,(n-69)/12),bar=60/88*4,t0=ac.currentTime+.05;
-  const chords=[[60,64,67],[55,59,62],[57,60,64],[53,57,60]];
-  const note=(midi,st,dur,vol,type)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f(midi);
-    g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(vol,st+Math.min(.35,dur*.3));g.gain.exponentialRampToValueAtTime(.0008,st+dur);o.connect(g);g.connect(m);o.start(st);o.stop(st+dur+.05);};
-  for(let b=0;b*bar<total;b++){const c=chords[b%4],st=t0+b*bar;
-    c.forEach(n=>note(n,st,bar*1.05,.045,'triangle'));note(c[0]-12,st,bar,.07,'sine');note(c[0]-12,st+bar/2,bar/2,.05,'sine');
-    for(let k=0;k<8;k++){const tt=st+k*bar/8;if(tt<t0+total)note([...c,c[0]+12][k%4]+12,tt,bar/4,.03,'sine');}}
+// ---- Media preparation, original synthesized music and real-time timeline ----
+function loadReelVideo(url){
+  return new Promise((resolve,reject)=>{
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
+    let done=false;const finish=err=>{if(done)return;done=true;clearTimeout(timer);v.onloadeddata=null;v.onerror=null;if(err){v.removeAttribute('src');v.load();reject(err);}else resolve(v);};
+    const timer=setTimeout(()=>finish(new Error('Видео удаан ачаалж байна. Өөр файл сонгоно уу.')),15000);
+    v.onloadeddata=()=>finish(Number.isFinite(v.duration)&&v.duration>0&&v.videoWidth?null:new Error('Видео файлын хугацаа эсвэл формат тохирохгүй байна.'));
+    v.onerror=()=>finish(new Error('Видео нээж чадсангүй. MP4 эсвэл WebM ашиглана уу.'));
+    v.src=url;v.load();
+  });
 }
-async function recordReel(R,onProg){
-  await Promise.all(['700 46px Inter','500 20px Inter','600 40px Lora'].map(x=>document.fonts.load(x).catch(()=>{})));
-  for(const it of R.items)if(it.on&&!it.img)it.img=await loadImg(it.url);
-  const P=plan(R);if(!P.segs.length)throw new Error('Дор хаяж нэг зураг сонгоно уу');
-  const cv=document.createElement('canvas');cv.width=RW;cv.height=RH;const ctx=cv.getContext('2d');drawFrame(ctx,0,R,P);
-  const stream=cv.captureStream(30);let ac;
-  if(R.music){ac=new AudioContext();await ac.resume();const d=ac.createMediaStreamDestination();scheduleMusic(ac,d,P.total);stream.addTrack(d.stream.getAudioTracks()[0]);}
-  const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x));
-  if(!mime)throw new Error('Энэ хөтөч бичлэг үүсгэж чадахгүй байна. Chrome эсвэл Edge ашиглана уу.');
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6});const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  const done=new Promise(r=>rec.onstop=r);rec.start(250);const t0=performance.now();
-  await new Promise(res=>{const step=()=>{const t=(performance.now()-t0)/1000;drawFrame(ctx,Math.min(t,P.total-.001),R,P);onProg&&onProg(t,P.total);
-    if(t<P.total)requestAnimationFrame(step);else res();};step();});
-  rec.stop();await done;stream.getTracks().forEach(x=>x.stop());ac&&ac.close();
-  return new Blob(chunks,{type:mime.split(';')[0]});
+async function prepareReelItem(it){
+  if(it.img)return it.img;
+  if(!it.loading)it.loading=(it.kind==='video'?loadReelVideo(it.url):loadImg(it.url)).then(media=>{
+    it.img=media;if(it.kind==='video'&&!it.length){it.length=clampReel(media.duration,1,6);}return media;
+  }).finally(()=>{it.loading=null;});
+  return it.loading;
 }
-// ---- Reel үүсгэх цонх ----
-let R=null;
+async function prepareReel(R){
+  const active=R.items.filter(x=>x.on);
+  if(!active.length)throw new Error('Дор хаяж нэг зураг эсвэл видео сонгоно уу.');
+  await Promise.all(active.map(prepareReelItem));
+  const P=plan(R);if(P.total>180)throw new Error('Reel-ийн нийт хугацааг 180 секундээс бага болгоно уу.');
+  return P;
+}
+function stopReelVideos(R){for(const it of R.items){if(it.kind==='video'&&it.img){it.img.pause();}}}
+function syncReelVideos(P,t){
+  for(const s of P.segs){
+    if(s.kind!=='video'||!s.img)continue;
+    const v=s.img,u=t-s.t0;
+    if(u<0||u>=s.dur){if(!v.paused)v.pause();s.playing=false;continue;}
+    const end=Math.max(0,v.duration-.06),want=Math.min(u,end);
+    if(!s.playing||Math.abs(v.currentTime-want)>.55){
+      if(Math.abs(v.currentTime-want)>.06){try{v.currentTime=want;}catch(e){}}
+    }
+    if(want>=end){if(!v.paused)v.pause();s.playing=true;}
+    else if(!s.playing||v.paused){s.playing=true;v.play().catch(()=>{});}
+  }
+}
+function abortReel(){return new DOMException('Reel үүсгэх ажиллагааг зогсоолоо','AbortError');}
+function reelCheck(signal){if(signal?.aborted)throw abortReel();}
+async function reelAudioContext(R){
+  if(R.music==='none')return null;
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw new Error('Энэ хөтөч аудио дэмжихгүй байна.');
+  const ac=new Audio();try{await ac.resume();return ac;}catch(e){ac.close().catch(()=>{});throw e;}
+}
+async function loadReelAudio(ac,R){
+  if(R.music!=='custom')return null;
+  if(!R.audioFile)throw new Error('Өөрийн ая сонгосон тул аудио файл оруулна уу.');
+  try{return await ac.decodeAudioData(await R.audioFile.arrayBuffer());}
+  catch(e){throw new Error('Аудио нээж чадсангүй. MP3, WAV, M4A эсвэл OGG файл ашиглана уу.');}
+}
+function scheduleMusic(ac,out,total,R,buffer=null){
+  const m=ac.createGain(),t0=ac.currentTime+.04,vol=clampReel(Number(R.volume??70)/100,0,1);
+  m.gain.setValueAtTime(0,t0);m.gain.linearRampToValueAtTime(buffer?vol:vol*2,t0+Math.min(.65,total/3));
+  m.gain.setValueAtTime(buffer?vol:vol*2,t0+Math.max(.65,total-1.1));m.gain.linearRampToValueAtTime(0,t0+total);m.connect(out);
+  if(buffer){
+    const source=ac.createBufferSource();source.buffer=buffer;source.loop=buffer.duration<total;source.connect(m);source.start(t0);source.stop(t0+total);return;
+  }
+  const styles={
+    original:{bpm:88,chords:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]],type:'triangle',notes:8},
+    elegant:{bpm:76,chords:[[62,66,69,73],[57,61,64,69],[59,62,66,69],[55,59,62,66]],type:'sine',notes:8},
+    upbeat:{bpm:116,chords:[[60,64,67],[67,71,74],[57,60,64],[65,69,72]],type:'triangle',notes:8},
+    calm:{bpm:64,chords:[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]],type:'sine',notes:4}
+  };
+  const st=styles[R.music]||styles.original,lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=R.music==='upbeat'?3400:2200;
+  m.disconnect();m.connect(lp);lp.connect(out);
+  const hz=n=>440*Math.pow(2,(n-69)/12),bar=60/st.bpm*4;
+  const note=(midi,start,dur,volume,type)=>{
+    dur=Math.min(dur,t0+total-start);if(dur<=.06)return;
+    const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz(midi);
+    g.gain.setValueAtTime(.0001,start);g.gain.linearRampToValueAtTime(volume,start+Math.min(.15,dur*.27));g.gain.exponentialRampToValueAtTime(.0001,start+dur);o.connect(g);g.connect(m);o.start(start);o.stop(start+dur+.02);
+  };
+  for(let b=0;b*bar<total;b++){
+    const c=st.chords[b%st.chords.length],start=t0+b*bar;
+    c.forEach(n=>note(n,start,bar*.95,R.music==='upbeat'?.022:.038,st.type));
+    note(c[0]-12,start,bar*.8,.055,'sine');
+    for(let k=0;k<st.notes;k++){
+      const tt=start+k*bar/st.notes;
+      note(c[k%c.length]+12,tt,bar/st.notes*1.5,R.music==='elegant'?.047:.029,'sine');
+      if(R.music==='upbeat'&&k%2===0)note(c[0]-24,tt,.12,.09,'sine');
+    }
+  }
+}
+function runReelFrames(ctx,R,P,onProg,signal){
+  return new Promise((resolve,reject)=>{
+    let raf=0,ended=false;const start=performance.now();
+    const finish=err=>{if(ended)return;ended=true;cancelAnimationFrame(raf);signal?.removeEventListener('abort',abort);stopReelVideos(R);err?reject(err):resolve();};
+    const abort=()=>finish(abortReel());
+    if(signal?.aborted){abort();return;}signal?.addEventListener('abort',abort,{once:true});
+    const step=()=>{
+      try{
+        reelCheck(signal);
+        const t=Math.min(P.total,(performance.now()-start)/1000);
+        syncReelVideos(P,t);drawFrame(ctx,Math.min(t,P.total-.001),R,P);onProg?.(t,P.total);
+        if(t<P.total)raf=requestAnimationFrame(step);else finish();
+      }catch(e){finish(e);}
+    };step();
+  });
+}
+async function renderReel(R,cv,onProg,signal,record=false){
+  let ac=null,stream=null,rec=null,done=null,recError=null;
+  const chunks=[];
+  try{
+    // Resume audio from the button gesture, before asynchronous media work.
+    ac=await reelAudioContext(R);reelCheck(signal);
+    const [P,buffer]=await Promise.all([prepareReel(R),ac?loadReelAudio(ac,R):null,
+      Promise.all(['700 46px Inter','500 20px Inter','600 40px Lora'].map(x=>document.fonts.load(x).catch(()=>{})))]);
+    reelCheck(signal);
+    stopReelVideos(R);
+    for(const s of P.segs){if(s.kind==='video'){try{s.img.currentTime=0;}catch(e){}}}
+    const ctx=cv.getContext('2d');if(!ctx)throw new Error('Бичлэгийн canvas үүсгэж чадсангүй.');
+    drawFrame(ctx,0,R,P);
+    let output=ac?.destination;
+    if(record){
+      if(!cv.captureStream||!window.MediaRecorder)throw new Error('Энэ хөтөч бичлэг үүсгэхгүй байна. Chrome эсвэл Edge ашиглана уу.');
+      stream=cv.captureStream(30);
+      if(ac){const d=ac.createMediaStreamDestination();output=d;stream.addTrack(d.stream.getAudioTracks()[0]);}
+      const candidates=ac?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm']:['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
+      const mime=candidates.find(x=>MediaRecorder.isTypeSupported(x));
+      if(!mime)throw new Error('Бичлэгийн формат дэмжигдэхгүй байна. Chrome эсвэл Edge ашиглана уу.');
+      rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6});
+      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      rec.onerror=e=>{recError=e.error||new Error('Бичлэг үүсгэхэд алдаа гарлаа.');};
+      done=new Promise(resolve=>rec.onstop=resolve);rec.start(250);
+    }
+    if(ac)scheduleMusic(ac,output,P.total,R,buffer);
+    await runReelFrames(cv.getContext('2d'),R,P,onProg,signal);
+    if(!record)return null;
+    if(rec.state!=='inactive')rec.stop();await done;
+    if(recError)throw recError;
+    reelCheck(signal);
+    const blob=new Blob(chunks,{type:(rec.mimeType||candidatesFallback(chunks)).split(';')[0]});
+    if(!blob.size)throw new Error('Хоосон бичлэг үүссэн байна. Дахин оролдоно уу.');
+    return blob;
+  }finally{
+    stopReelVideos(R);
+    if(rec&&rec.state!=='inactive'){try{rec.stop();}catch(e){}}
+    stream?.getTracks().forEach(x=>x.stop());
+    if(ac&&ac.state!=='closed')await ac.close().catch(()=>{});
+  }
+}
+function candidatesFallback(chunks){return chunks[0]?.type||'video/webm';}
+
+// ---- Reel үүсгэгч: энгийн болон студийн эвлүүлэг ----
 async function reelDlg(id){
-  const l=S.listings.find(x=>x.listing_id===id),ph=photosOf(id),caps=autoCaps(l);
-  R={id,title:l.title,price:priceText(l),phone:S.agent.phone||'',music:true,blob:null,items:ph.map((p,i)=>({url:p.file_url,cap:caps[i]||'',on:true,img:null}))};
-  openDlg(`<h2>Reel бичлэг үүсгэх</h2><p class="sub">Зураг бүр 3 секунд харагдаж, бичвэр нь нэг нэгээрээ гарч ирнэ. Бичвэрийг засаж, дарааллыг өөрчилж болно.</p>
-  <div class="reelw"><div class="rl"><div><label for="rTitle">Эхэнд гарах гарчиг</label><input id="rTitle" value="${esc(R.title)}"></div>
-   <div id="rItems"></div>
-   <div class="grid"><div><label for="rPrice">Төгсгөлд гарах үнэ</label><input id="rPrice" value="${esc(R.price)}"></div><div><label for="rPhone">Утасны дугаар</label><input id="rPhone" inputmode="tel" value="${esc(R.phone)}"></div></div>
-   <label class="chk"><input type="checkbox" id="rMusic" checked> Энгийн аялгуу нэмэх</label>
-   <div><label for="rDesc">Facebook дээрх тайлбар</label><textarea id="rDesc" rows="4">${esc(fbText(l))}</textarea></div></div>
-  <div class="rr"><div class="phone" id="rView"><canvas id="rCv" width="${RW}" height="${RH}"></canvas></div><div id="rStat" class="muted" style="font-size:13px;min-height:20px"></div>
-   <div class="err" id="rErr"></div><div class="acts" id="rActs" style="justify-content:center;margin-top:6px"></div></div></div>
-  <div class="acts"><button type="button" class="btn" id="rBack">${I('back')}Зар руу буцах</button></div>`,true);
-  $('#rBack').onclick=()=>listingDlg(id);
-  const items=()=>{$('#rItems').innerHTML=R.items.map((x,i)=>`<div class="ri ${x.on?'':'off'}"><img src="${esc(x.url)}" alt="" crossorigin="anonymous"><div style="flex:1"><label for="cap${i}">${i+1}-р зураг</label><input id="cap${i}" data-cap="${i}" value="${esc(x.cap)}" placeholder="Энэ зураг дээр гарах бичвэр"></div>
-    <div class="ord"><button type="button" class="btn sm ghost" data-up="${i}" ${i?'':'disabled'} aria-label="Дээш">↑</button><button type="button" class="btn sm ghost" data-dn="${i}" ${i<R.items.length-1?'':'disabled'} aria-label="Доош">↓</button><label class="chk" title="Бичлэгт оруулах"><input type="checkbox" data-on="${i}" ${x.on?'checked':''}></label></div></div>`).join('');};
-  items();
-  const actions=()=>{$('#rActs').innerHTML=R.blob?`<button type="button" class="btn" id="rAgain">${I('refresh')}Дахин үүсгэх</button><a class="btn" id="rDl" download="reel-${id}.${R.blob.type.includes('mp4')?'mp4':'webm'}" href="${R.url}">Татаж авах</a><button type="button" class="btn gold" id="rPub">${I('film')}Facebook Reel болгон нийтлэх</button>`
-    :`<button type="button" class="btn pri" id="rGo">${I('film')}Бичлэг үүсгэх</button>`;
-    $('#rGo')&&($('#rGo').onclick=make);$('#rAgain')&&($('#rAgain').onclick=make);$('#rPub')&&($('#rPub').onclick=publish);};
-  const preview=async()=>{try{for(const it of R.items)if(!it.img)it.img=await loadImg(it.url);const P=plan(R);if(!P.segs.length)return;
-    const cv=$('#rCv');if(!cv)return;const c=cv.getContext('2d');const s=P.segs[0];drawFrame(c,Math.min(s.t0+s.capAt+1,s.t0+s.dur-.4),R,P);}catch(e){$('#rErr').textContent=e.message;}};
-  const make=async()=>{$('#rErr').textContent='';$('#rActs').innerHTML='';R.blob=null;
-    $('#rView').innerHTML=`<canvas id="rCv" width="${RW}" height="${RH}"></canvas>`;
-    try{const live=$('#rCv').getContext('2d');
-      const blob=await recordReel(R,(t,T)=>{$('#rStat').textContent=`Бичлэг бэлдэж байна… ${Math.min(T,t).toFixed(0)}/${T.toFixed(0)} сек. Энэ цонхыг бүү хаагаарай.`;});
-      R.blob=blob;R.url=URL.createObjectURL(blob);
-      $('#rView').innerHTML=`<video src="${R.url}" controls playsinline autoplay></video>`;
-      $('#rStat').textContent=`Бэлэн боллоо · ${(blob.size/1048576).toFixed(1)} МБ · ${blob.type.includes('mp4')?'MP4':'WebM'}`;}
-    catch(e){$('#rErr').textContent=e.message;}actions();};
-  const publish=async()=>{const b=$('#rPub');$('#rErr').textContent='';
-    if(!R.blob.type.includes('mp4')){$('#rErr').textContent='Facebook зөвхөн MP4 бичлэг хүлээн авна. Chrome эсвэл Edge-ийн сүүлийн хувилбараар дахин үүсгэнэ үү, эсвэл татаж аваад гараар оруулна уу.';return;}
-    b.disabled=true;b.textContent='Байршуулж байна…';
-    try{const path=`reels/${id}-${Date.now()}.mp4`;const up=await sb.storage.from(BUCKET).upload(path,R.blob,{contentType:'video/mp4'});if(up.error)throw up.error;
+  const l=S.listings.find(x=>x.listing_id===id);if(!l)return;
+  const ph=photosOf(id),caps=autoCaps(l);
+  const R={id,title:l.title,price:priceText(l),phone:S.agent.phone||'',mode:'classic',music:'original',volume:90,transition:'mix',audioFile:null,blob:null,url:null,
+    items:ph.map((p,i)=>({url:p.file_url,kind:'image',cap:caps[i]||'',on:true,img:null,length:3,transition:'',local:false}))};
+  const opts=(obj,value)=>Object.entries(obj).map(([k,v])=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(v)}</option>`).join('');
+  openDlg(`<section class="reel-editor" id="reelEditor" data-mode="classic"><h2>Reel бичлэг үүсгэх</h2>
+    <p class="sub">Зараа 9:16 харьцаатай босоо бичлэг болгох горимоо сонгоорой.</p>
+    <div class="reelw"><div class="rl" id="rControls">
+      <fieldset class="reel-modes"><legend>Бичлэгийн төрөл</legend>
+        <label class="reel-mode"><input type="radio" name="rMode" value="classic" checked><span><b>Энгийн Reel</b><small>Өмнөх загвар · зураг бүр 3 сек, зөөлөн шилжилт</small></span></label>
+        <label class="reel-mode"><input type="radio" name="rMode" value="studio"><span><b>Студи Reel</b><small>Зураг + видео · хөдөлгөөнт эвлүүлэг, олон шилжилт</small></span></label>
+      </fieldset>
+      <div><label for="rTitle">Эхэнд гарах гарчиг</label><input id="rTitle" value="${esc(R.title)}"></div>
+      <div class="reel-panel"><div class="reel-panel-top"><div><b>Ая, хөгжим</b><small class="muted">Бэлэн ая сонгох эсвэл өөрийн аудиог оруулах</small></div></div>
+        <div class="reel-audio"><div><label for="rMusic">Аяны сонголт</label><select id="rMusic">${opts(REEL_MUSIC,R.music)}</select></div><div><label for="rVolume">Дууны хэмжээ <span id="rVolumeTxt">90%</span></label><input type="range" id="rVolume" min="0" max="100" step="5" value="90"></div></div>
+        <div id="rAudioRow" hidden><label for="rAudioFile">Өөрийн аудио (MP3, WAV, M4A, OGG)</label><input id="rAudioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"><small class="muted">Ая нь бичлэгийн хугацаанд давтагдана. Өөрийн файлын ашиглах эрхийг шалгана уу.</small></div>
+      </div>
+      <div class="reel-panel advanced-only"><label for="rTransition">Ерөнхий шилжилт</label><select id="rTransition">${opts(REEL_TRANS,R.transition)}</select><small class="muted">Зураг бүр дээр тусад нь шилжилт сонгож болно.</small></div>
+      <div class="reel-panel-top"><div><b>Зураг, видео</b> <span class="chip" id="rCount"></span><small class="muted">Зарын зургуудыг автоматаар оруулсан. Дарааллыг сумнуудаар солино.</small></div>
+      <button type="button" class="btn sm" id="rUploadBtn">${I('plus')} Файл нэмэх</button><input type="file" id="rUpload" multiple accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov" hidden></div>
+      <div id="rItems"></div><div class="muted reel-note advanced-only">Видео эхнээсээ тоглоно; видеоноос гарах дууг хааж, сонгосон аяыг ашиглана. Зургууд болон видеог 9:16 хэмжээнд тааруулан голоор тайрна.</div>
+      <div class="grid"><div><label for="rPrice">Төгсгөлд гарах үнэ</label><input id="rPrice" value="${esc(R.price)}"></div><div><label for="rPhone">Утасны дугаар</label><input id="rPhone" inputmode="tel" value="${esc(R.phone)}"></div></div>
+      <div><label for="rDesc">Facebook дээрх тайлбар</label><textarea id="rDesc" rows="4">${esc(fbText(l))}</textarea></div>
+    </div><div class="rr reel-preview">
+      <div class="reel-preview-title"><b>Урьдчилан харах</b><span class="chip" id="rDuration">0 сек</span></div>
+      <div class="phone" id="rView"><canvas id="rCv" width="${RW}" height="${RH}" aria-label="Reel урьдчилсан харагдац"></canvas></div>
+      <button type="button" class="btn sm" id="rPreview">▶ Аятай тоглуулах</button><button type="button" class="btn sm" id="rStop" hidden>■ Зогсоох</button>
+      <div id="rStat" class="muted" role="status" aria-live="polite"></div>
+      <div class="err" id="rErr" role="alert"></div><div class="acts" id="rActs"></div>
+    </div></div><div class="acts"><button type="button" class="btn" id="rBack">${I('back')}Зар руу буцах</button></div></section>`,true);
+  const root=$('#reelEditor'),q=s=>root.querySelector(s),dialog=$('#dlg');
+  let disposed=false,busy=false,adding=false,publishing=false,controller=null,previewVersion=0;
+  const err=e=>{if(!disposed)q('#rErr').textContent=e instanceof Error?e.message:String(e||'');};
+  const stat=t=>{if(!disposed&&q('#rStat').textContent!==t)q('#rStat').textContent=t;};
+  const cleanItem=it=>{if(it.kind==='video'&&it.img){it.img.pause();it.img.removeAttribute('src');it.img.load();}if(it.local)URL.revokeObjectURL(it.url);};
+  const releaseBlob=()=>{if(R.url)URL.revokeObjectURL(R.url);R.blob=null;R.url=null;};
+  const cleanup=()=>{
+    if(disposed)return;disposed=true;previewVersion++;controller?.abort();stopReelVideos(R);
+    R.items.forEach(cleanItem);releaseBlob();dialog.removeEventListener('close',cleanup);
+  };
+  root.addEventListener('reel:dispose',cleanup,{once:true});dialog.addEventListener('close',cleanup);
+  q('#rBack').onclick=()=>listingDlg(id);q('#rUploadBtn').onclick=()=>q('#rUpload').click();
+  function setMode(mode){R.mode=mode;root.dataset.mode=mode;root.querySelectorAll('[name=rMode]').forEach(x=>x.checked=x.value===mode);}
+  function updateSummary(){
+    q('#rCount').textContent=R.items.filter(x=>x.on).length+' / '+R.items.length;
+    q('#rDuration').textContent=plan(R).total.toFixed(1)+' сек';
+    if(!busy){q('#rPreview').disabled=adding||publishing||!R.items.some(x=>x.on);}
+  }
+  function syncAudio(){
+    q('#rAudioRow').hidden=R.music!=='custom';q('#rVolume').disabled=R.music==='none'||busy;
+    q('#rVolumeTxt').textContent=R.volume+'%';
+  }
+  function items(){
+    q('#rItems').innerHTML=R.items.length?R.items.map((x,i)=>`<div class="ri reel-clip ${x.on?'':'off'}">
+      <div class="reel-thumb">${x.kind==='video'?'<video src="'+esc(x.url)+'" muted playsinline preload="metadata"></video><span>▶</span>':'<img src="'+esc(x.url)+'" alt="" crossorigin="anonymous">'}</div>
+      <div class="reel-clip-fields"><label for="cap${i}">${i+1}-р ${x.kind==='video'?'видео':'зураг'}${x.local?' · '+esc(x.name||'Файл'):''}</label><input id="cap${i}" data-cap="${i}" value="${esc(x.cap)}" placeholder="Гарах бичвэр">
+        <div class="reel-clip-settings advanced-only"><div><label for="len${i}">Хугацаа (сек)</label><input id="len${i}" data-len="${i}" type="number" min="1" max="${x.kind==='video'?15:8}" step=".5" value="${reelLength(x,'studio')}"></div>
+        <div><label for="tr${i}">Шилжилт</label><select id="tr${i}" data-tr="${i}" ${i===0?'disabled':''}><option value="">Ерөнхий шилжилт</option>${opts(REEL_TRANS,x.transition)}</select></div></div></div>
+      <div class="ord"><button type="button" class="btn sm ghost" data-up="${i}" ${i?'':'disabled'} aria-label="Дээш">↑</button>
+        <button type="button" class="btn sm ghost" data-dn="${i}" ${i<R.items.length-1?'':'disabled'} aria-label="Доош">↓</button>
+        <label class="chk" title="Бичлэгт оруулах"><input type="checkbox" data-on="${i}" aria-label="${i+1}-р файлыг бичлэгт оруулах" ${x.on?'checked':''}></label>
+        ${x.local?`<button type="button" class="btn sm ghost del" data-rem="${i}" aria-label="Файлыг хасах">×</button>`:''}
+      </div></div>`).join(''):'<div class="empty">Reel хийх зураг эсвэл видеогоо нэмнэ үү.</div>';
+    updateSummary();
+  }
+  function actions(){
+    if(disposed)return;
+    q('#rActs').innerHTML=busy?'':R.blob?`<button type="button" class="btn sm" id="rAgain">${I('refresh')}Дахин үүсгэх</button><a class="btn sm" download="reel-${id}.${R.blob.type.includes('mp4')?'mp4':'webm'}" href="${R.url}">Татаж авах</a><button type="button" class="btn gold" id="rPub">${I('film')}Facebook Reel болгон нийтлэх</button>`:`<button type="button" class="btn pri" id="rGo" ${R.items.some(x=>x.on)&&!adding?'':'disabled'}>${I('film')}Бичлэг үүсгэх</button>`;
+    if(q('#rGo'))q('#rGo').onclick=()=>run(true);
+    if(q('#rAgain'))q('#rAgain').onclick=()=>run(true);
+    if(q('#rPub'))q('#rPub').onclick=publish;
+  }
+  function setBusy(on){
+    busy=on;const controls=q('#rControls');
+    if(on){
+      controls.querySelectorAll('input,select,textarea,button').forEach(x=>{x.dataset.reelDisabled=String(x.disabled);x.disabled=true;});controls.inert=true;
+    }else{
+      controls.inert=false;controls.querySelectorAll('[data-reel-disabled]').forEach(x=>{x.disabled=x.dataset.reelDisabled==='true';delete x.dataset.reelDisabled;});syncAudio();
+    }
+    q('#rPreview').hidden=on;q('#rStop').hidden=!on;updateSummary();actions();
+  }
+  function canvasView(){q('#rView').innerHTML=`<canvas id="rCv" width="${RW}" height="${RH}" aria-label="Reel урьдчилсан харагдац"></canvas>`;return q('#rCv');}
+  function videoView(){q('#rView').innerHTML=`<video src="${R.url}" controls playsinline></video>`;}
+  async function previewStill(){
+    const version=++previewVersion;if(disposed||busy||R.blob)return;
+    const cv=q('#rCv')||canvasView(),c=cv.getContext('2d');
+    if(!R.items.some(x=>x.on)){c.fillStyle='#14131b';c.fillRect(0,0,RW,RH);return;}
+    try{
+      const P=await prepareReel(R);if(disposed||busy||version!==previewVersion||R.blob)return;
+      const s=P.segs[0];drawFrame(c,Math.min(s.capAt+1,s.dur-.4),R,P);
+      updateSummary();
+    }catch(e){if(!disposed&&!busy&&version===previewVersion)err(e);}
+  }
+  function edited(){if(disposed||busy)return;err('');if(R.blob){releaseBlob();canvasView();stat('');}updateSummary();actions();previewStill();}
+  async function run(record){
+    if(disposed||busy||adding||publishing||!R.items.some(x=>x.on))return;
+    if(R.music==='custom'&&!R.audioFile){err('Өөрийн аудио файл оруулна уу.');return;}
+    err('');previewVersion++;if(record)releaseBlob();const cv=canvasView();
+    controller=new AbortController();const signal=controller.signal;setBusy(true);stat('Медиа бэлтгэж байна…');
+    try{
+      const blob=await renderReel(R,cv,(t,T)=>stat((record?'Бичлэг үүсгэж байна':'Тоглуулж байна')+` · ${Math.floor(t)}/${Math.ceil(T)} сек${record?' · Цонхоо нээлттэй байлгана уу.':''}`),signal,record);
+      if(disposed||signal.aborted)return;
+      if(record){R.blob=blob;R.url=URL.createObjectURL(blob);videoView();stat(`Бэлэн · ${(blob.size/1048576).toFixed(1)} МБ · ${blob.type.includes('mp4')?'MP4':'WebM'}`);}
+      else{stat('Урьдчилан тоглуулж дууслаа.');if(R.blob)videoView();}
+    }catch(e){if(!disposed){if(e.name==='AbortError')stat('Зогсоолоо.');else{err(e);stat('');}if(R.blob)videoView();}}
+    finally{controller=null;if(!disposed){setBusy(false);if(!R.blob)previewStill();}}
+  }
+  async function publish(){
+    if(disposed||busy||adding||publishing||!R.blob)return;
+    const b=q('#rPub');err('');
+    if(!R.blob.type.includes('mp4')){err('Facebook зөвхөн MP4 бичлэг хүлээн авна. Chrome эсвэл Edge-ийн сүүлийн хувилбараар дахин үүсгэнэ үү, эсвэл татаж аваад гараар оруулна уу.');return;}
+    const blob=R.blob,description=q('#rDesc').value;publishing=true;q('#rControls').inert=true;q('#rPreview').disabled=true;if(q('#rAgain'))q('#rAgain').disabled=true;b.disabled=true;b.textContent='Байршуулж байна…';
+    try{
+      const path=`reels/${id}-${Date.now()}.mp4`;
+      const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:'video/mp4'});if(up.error)throw up.error;
       b.textContent='Facebook-т нийтэлж байна…';const {data:{session}}=await sb.auth.getSession();
       const r=await fetch(SB_URL+'/functions/v1/chat',{method:'POST',headers:{'content-type':'application/json',apikey:SB_KEY,authorization:'Bearer '+session.access_token},
-        body:JSON.stringify({action:'publish_reel',listing_id:id,video_url:pubUrl(path),description:$('#rDesc').value})});
+        body:JSON.stringify({action:'publish_reel',listing_id:id,video_url:pubUrl(path),description})});
       const j=await r.json();if(!j.ok)throw new Error(j.error||'Алдаа');
-      await loadAll();render();$('#rStat').innerHTML=`Reel нийтлэгдлээ. ${esc(j.note||'')} <a href="${esc(j.post_url)}" target="_blank" rel="noopener">Reel харах</a>`;b.remove();toast('Reel нийтлэгдлээ');}
-    catch(e){b.disabled=false;b.innerHTML=I('film')+'Facebook Reel болгон нийтлэх';$('#rErr').textContent=e.message;}};
-  const body=$('#dlgBody');
-  body.oninput=e=>{const t=e.target;if(t.dataset.cap!=null)R.items[+t.dataset.cap].cap=t.value;else if(t.id==='rTitle')R.title=t.value;else if(t.id==='rPrice')R.price=t.value;else if(t.id==='rPhone')R.phone=t.value.trim();else if(t.id==='rMusic')R.music=t.checked;
-    else if(t.dataset.on!=null){R.items[+t.dataset.on].on=t.checked;items();}if(!R.blob)preview();};
-  body.onclick=e=>{const b=e.target.closest('[data-up],[data-dn]');if(!b)return;const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;
-    [R.items[i],R.items[j]]=[R.items[j],R.items[i]];items();if(!R.blob)preview();};
-  actions();preview();
+      await loadAll();render();if(!disposed){q('#rStat').innerHTML=`Reel нийтлэгдлээ. ${esc(j.note||'')} <a href="${esc(j.post_url)}" target="_blank" rel="noopener">Reel харах</a>`;b.remove();}
+      toast('Reel нийтлэгдлээ');
+    }catch(e){if(!disposed){b.disabled=false;b.innerHTML=I('film')+'Facebook Reel болгон нийтлэх';err(e);}}
+    finally{publishing=false;if(!disposed){q('#rControls').inert=false;if(q('#rAgain'))q('#rAgain').disabled=false;updateSummary();}}
+  }
+  q('#rPreview').onclick=()=>run(false);q('#rStop').onclick=()=>controller?.abort();
+  root.addEventListener('input',e=>{
+    const t=e.target;if(busy||publishing)return;
+    if(t.dataset.cap!=null){R.items[+t.dataset.cap].cap=t.value;edited();}
+    else if(t.id==='rTitle'){R.title=t.value;edited();}
+    else if(t.id==='rPrice'){R.price=t.value;edited();}
+    else if(t.id==='rPhone'){R.phone=t.value.trim();edited();}
+    else if(t.id==='rVolume'){R.volume=Number(t.value);syncAudio();edited();}
+  });
+  root.addEventListener('change',async e=>{
+    const t=e.target;if(busy||publishing||disposed)return;
+    if(t.name==='rMode'){setMode(t.value);edited();}
+    else if(t.id==='rMusic'){R.music=t.value;syncAudio();edited();}
+    else if(t.id==='rAudioFile'){R.audioFile=t.files[0]||null;edited();}
+    else if(t.id==='rTransition'){R.transition=t.value;edited();}
+    else if(t.dataset.on!=null){R.items[+t.dataset.on].on=t.checked;items();edited();}
+    else if(t.dataset.len!=null){const it=R.items[+t.dataset.len];it.length=clampReel(Number(t.value)||3,1,it.kind==='video'?15:8);t.value=it.length;edited();}
+    else if(t.dataset.tr!=null){R.items[+t.dataset.tr].transition=t.value;edited();}
+    else if(t.id==='rUpload'){
+      if(adding)return;
+      const files=[...t.files];t.value='';const failed=[],added=[];
+      if(!files.length)return;
+      adding=true;q('#rUploadBtn').disabled=true;updateSummary();actions();stat('Файл шалгаж байна…');
+      for(const f of files){
+        const video=f.type.startsWith('video/')||/\.(mp4|webm|mov|m4v)$/i.test(f.name);
+        const image=f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|avif)$/i.test(f.name);
+        if((!video&&!image)||f.size>(video?100:25)*1048576||R.items.length+added.length>=30){failed.push(f.name);continue;}
+        added.push({kind:video?'video':'image',url:URL.createObjectURL(f),local:true,name:f.name,cap:'',on:true,transition:'',length:video?null:3,img:null});
+      }
+      // Validate local files before inserting them into the editable timeline.
+      const results=await Promise.allSettled(added.map(prepareReelItem));
+      if(disposed){added.forEach(cleanItem);return;}
+      const valid=[];
+      results.forEach((r,i)=>{if(r.status==='rejected'){failed.push(added[i].name);cleanItem(added[i]);}else valid.push(added[i]);});
+      R.items.push(...valid);if(valid.some(x=>x.kind==='video'))setMode('studio');
+      adding=false;q('#rUploadBtn').disabled=false;stat('');items();edited();
+      if(failed.length)err('Зарим файл нэмэгдсэнгүй: '+failed.join(', ')+'. Зураг 25 МБ, видео 100 МБ хүртэл; нийт 30 файл. MP4/WebM, JPG/PNG/WebP ашиглана уу.');
+    }
+  });
+  root.addEventListener('click',e=>{
+    if(busy||publishing||disposed)return;
+    const b=e.target.closest('[data-up],[data-dn],[data-rem]');if(!b)return;
+    if(b.dataset.rem!=null){const [it]=R.items.splice(+b.dataset.rem,1);if(it)cleanItem(it);}
+    else{const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;if(j<0||j>=R.items.length)return;[R.items[i],R.items[j]]=[R.items[j],R.items[i]];}
+    items();edited();
+  });
+  items();syncAudio();actions();previewStill();
 }
 
 /* ---------- Харилцагч ---------- */
@@ -3222,7 +3569,7 @@ function ownerDlg(id,preset={}){
   <div><label>Талбай (м²)</label><input name="area_m2" type="number" step="0.01" min="1" value="${o.area_m2??''}"></div>
   <div><label>Барилга хэдэн давхар</label><input name="building_floors" type="number" min="1" max="100" value="${o.building_floors??''}"></div>
   <div><label>Байр хэдэн давхарт</label><input name="floor" type="number" min="-3" max="100" value="${o.floor??''}"></div>
-  <div class="full"><label>Цонхны харах тал (харуц)</label><div style="display:flex;gap:14px;flex-wrap:wrap">${WDIR.map(w=>`<label class="chk"><input type="checkbox" name="wd" value="${w}" ${wd.includes(w)?'checked':''}> ${w}</label>`).join('')}</div></div></div>
+  <div class="full"><label>Цонхны харах тал (харуц)</label><div class="window-directions" role="group" aria-label="Цонхны харах тал">${WDIR.map(w=>`<label class="chk"><input type="checkbox" name="wd" value="${w}" ${wd.includes(w)?'checked':''}><span>${w}</span></label>`).join('')}</div></div></div>
   <h3 style="font-size:15px;margin:14px 0 6px">Өмчлөгч ба гэрээ</h3><div class="grid">
   <div><label>Өмчлөгчийн нэр</label><input name="full_name" required value="${esc(o.full_name)}"></div>
   <div><label>Утас</label><input name="phone" required inputmode="tel" pattern="[0-9]{8}" maxlength="8" title="8 оронтой дугаар, жишээ нь 99112233" placeholder="8 оронтой" value="${esc(o.phone)}"></div>
