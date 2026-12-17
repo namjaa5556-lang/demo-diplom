@@ -2799,8 +2799,9 @@ function studioPages(text,limit=155){
 function studioPlan(R){
   const d=R.details||{},media=R.items.filter(x=>x.on),segs=[];
   const push=(type,label,dur,data={})=>segs.push({type,label,dur,kind:'graphic',capAt:.6,transition:R.transition||'mix',...data});
-  // A custom motion-graphic opener differentiates Studio, while real photos/videos appear in dedicated scenes.
-  push('intro','Танилцуулга',4.6);
+  // The first checked file in the editor is the cover. Never substitute invented property imagery.
+  const first=media[0];
+  push('intro','Танилцуулга',4.6,{hero:first?.img||null,heroKind:first?.kind||null});
   if(d.district||d.address)push('location','Байршил',4.6);
   if(d.rooms||d.area||d.floor||d.condition)push('stats','Өрөө, талбай',5.4);
   media.forEach((item,index)=>push('media',item.kind==='video'?'Байрны видео':'Байрны зураг',reelLength(item,'studio'),{
@@ -2904,20 +2905,23 @@ function studioImage(ctx,img,x,y,w,h,t,mode='cover'){
   const ww=iw*scale,hh=ih*scale;ctx.drawImage(img,x+(w-ww)/2,y+(h-hh)/2,ww,hh);
   ctx.restore();return true;
 }
-function studioBuilding(ctx,x,y,w,h,u){
-  // Abstract architectural graphic, not a depiction or floor plan of the listing.
-  ctx.save();rrect(ctx,x,y,w,h,30);ctx.clip();
-  const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,'#29234f');g.addColorStop(.6,'#646ED9');g.addColorStop(1,'#9ac5e4');
-  ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
-  studioCircle(ctx,x+w*.76,y+h*.26,70,'#f5d8b9');
-  const blocks=[{x:.10,w:.22,h:.55,c:'#343257'},{x:.39,w:.25,h:.74,c:'#262442'},{x:.70,w:.20,h:.39,c:'#4a4273'}];
-  blocks.forEach((b,i)=>{const p=ease((u-.35-i*.18)/.8),bw=w*b.w,bh=h*b.h*p,bx=x+w*b.x,by=y+h-bh;
-    studioRect(ctx,bx,by,bw,bh,4,b.c);
-    for(let row=0;row<Math.floor(bh/42);row++)for(let col=0;col<3;col++){ctx.fillStyle=(row+col+i)%4===0?'#f2e0ba':'rgba(236,230,252,.35)';ctx.fillRect(bx+12+col*(bw-18)/3,by+15+row*42,10,14);}
-  });
-  ctx.restore();
-  studioRect(ctx,x+16,y+h-42,188,26,12,'#ffffffde');
-  studioText(ctx,'ЗАГВАР ДҮРСЛЭЛ',x+27,y+h-37,'600 13px Inter, sans-serif',STUDIO.ink);
+function studioCover(ctx,s,R,u){
+  const img=s.hero,d=R.details||{};
+  const iw=img?.videoWidth||img?.naturalWidth||img?.width;
+  const ih=img?.videoHeight||img?.naturalHeight||img?.height;
+  if(iw&&ih&&!(img?.tagName==='VIDEO'&&img.readyState<2)){
+    // Fit the original image aspect ratio into the editorial frame; use the user's actual pixels.
+    const aspect=iw/ih,w=Math.min(616,510*aspect),h=Math.min(510,616/aspect);
+    const x=(RW-w)/2,y=470+(510-h)/2;
+    studioImage(ctx,img,x,y,w,h,u/s.dur,'contain');
+    return;
+  }
+  // A listing with no uploaded/selected files still has a meaningful text-only cover.
+  studioCard(ctx,76,470,568,510,'#fff',30);
+  studioRect(ctx,110,519,82,8,4,STUDIO.iris);
+  studioText(ctx,'БАЙРНЫ МЭДЭЭЛЭЛ',110,556,'600 24px Inter, sans-serif',STUDIO.mut);
+  const facts=[d.rooms?d.rooms+' өрөө':'',d.area?d.area+' м²':'',d.floor||''].filter(Boolean);
+  studioFit(ctx,facts.join(' · ')||d.district||R.title||'Дэлгэрэнгүй мэдээлэл',110,619,500,4,52,STUDIO.ink,'left','800');
 }
 function studioPin(ctx,x,y,u){
   const a=ease(u/.8);
@@ -2945,7 +2949,7 @@ function studioDrawScene(ctx,s,u,R,P){
   if(s.type==='intro'){
     studioReveal(ctx,u,0,()=>studioText(ctx,'Онцлох үл хөдлөх хөрөнгө',52,205,'italic 30px Lora, Georgia, serif',STUDIO.mut),20,0,1);
     studioWordTitle(ctx,R.title||'Байрны мэдээлэл',u,52,253,616,60,3);
-    studioReveal(ctx,u,.45,()=>{studioCard(ctx,76,470,568,510);studioBuilding(ctx,76,470,568,510,u);},45,0,.92);
+    studioReveal(ctx,u,.45,()=>studioCover(ctx,s,R,u),45,0,.92);
     studioReveal(ctx,u,1.03,()=>{if(d.district)studioFit(ctx,d.district,360,1012,594,1,29,STUDIO.mut,'center','600');},15,0,1);
   }else if(s.type==='location'){
     studioHeadline(ctx,'Хаана байрладаг вэ?','БАЙРШИЛ',u);
@@ -3206,7 +3210,7 @@ async function reelDlg(id){
       <div class="reel-panel advanced-only"><label for="rTransition">Ерөнхий шилжилт</label><select id="rTransition">${opts(REEL_TRANS,R.transition)}</select><small class="muted">Мэдээллийн карт, зураг, видео хоорондын шилжилт. Медиа бүрд тусад нь сонгож болно.</small></div>
       <div class="reel-panel-top"><div><b>Зураг, видео</b> <span class="chip" id="rCount"></span><small class="muted">Зарын зургуудыг автоматаар оруулсан. Дарааллыг сумнуудаар солино.</small></div>
       <button type="button" class="btn sm" id="rUploadBtn">${I('plus')} Файл нэмэх</button><input type="file" id="rUpload" multiple accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov" hidden></div>
-      <div id="rItems"></div><div class="muted reel-note advanced-only">Видео эхнээсээ тоглоно; видеоноос гарах дууг хааж, сонгосон аяыг ашиглана. Зураг, видео нь инфографик доторх хүрээтэй карт болж гарна. Зураггүй ч зарын мэдээллээр Reel үүсгэж болно.</div>
+      <div id="rItems"></div><div class="muted reel-note advanced-only">Видео эхнээсээ тоглоно; видеоноос гарах дууг хааж, сонгосон аяыг ашиглана. Эхний сонгосон зураг эсвэл видеоны кадр нь Reel-ийн нүүр зураг болно. Сонгосон бүх зураг, видео бичлэгт дарааллаараа гарна. Файлгүй бол мэдээллийн карт ашиглана.</div>
       <div class="grid"><div><label for="rPrice">Бичлэгт гарах үнэ</label><input id="rPrice" value="${esc(R.price)}"></div><div><label for="rPhone">Утасны дугаар</label><input id="rPhone" inputmode="tel" value="${esc(R.phone)}"></div></div>
       <div><label for="rDesc">Facebook дээрх тайлбар</label><textarea id="rDesc" rows="4">${esc(fbText(l))}</textarea></div>
     </div><div class="rr reel-preview">
