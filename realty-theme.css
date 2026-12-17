@@ -137,3 +137,17 @@ html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad{backg
 html[data-m=dark] .cal .ev.rc-local{color:white}
 html[data-m=dark] .cal .ev.cancelled{opacity:.8}
 @media(min-width:901px){aside .me .tsw{grid-template-columns:repeat(3,1fr)}aside .me .tsw button{min-height:45px}}
+
+/* Desktop navigation: the panel, not its clipped child nav, owns vertical scroll. */
+@media (min-width:901px){
+  .shell > aside{height:100vh!important;height:100dvh!important;min-height:0;align-self:start}
+  .shell > aside > .brand,.shell > aside > .qsb,.shell > aside > .newb,.shell > aside > .aist,.shell > aside > .me{flex-shrink:0}
+  aside .apanel{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:var(--mut) transparent;scrollbar-gutter:stable;padding-right:4px!important}
+  aside .apanel > .nav{flex:0 0 auto;min-height:auto;overflow:visible}
+  aside .apanel > .nav > .ngrp,aside .apanel > .syncl,aside .apanel > .homel2{flex:0 0 auto}
+  aside .apanel > .nav button:focus-visible{outline-offset:-2px}
+}
+@media (min-width:901px) and (max-height:400px){
+  .shell > aside{overflow:auto}
+  aside .apanel{flex:0 0 auto;overflow:visible;scrollbar-gutter:auto}
+}
