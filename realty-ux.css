@@ -251,3 +251,11 @@ body{font-size:14px;line-height:1.5;color:var(--ink)}
 .ux-step-panel label.ux-required::after{content:' *';color:var(--bad);font-weight:700}
 .ux-context .ux-context-head .btn{min-width:34px;min-height:34px}
 #main .wf-table tbody tr:focus-within{background:var(--ux-hover)}
+
+/* Keep short calendar appointments legible without changing the time grid. */
+#main .rc-event{container-type:size;padding:1px 3px;gap:0;min-width:0}
+#main .rc-event>b,#main .rc-event>small{flex-shrink:0;max-width:100%;line-height:11px}
+#main .rc-event>b{line-height:12px}
+@container (max-height:36px){#main .rc-event>small:last-child{display:none}}
+@container (max-height:19px){#main .rc-event>small:first-child{display:none}}
+@container (max-width:35px){#main .rc-event>small{display:none}}
