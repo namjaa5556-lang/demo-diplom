@@ -43,7 +43,7 @@
 .rc-quick input{background:var(--glass-strong);border:1px solid #fff;color:var(--glass-text);font-family:inherit;font-size:13px;min-height:42px;border-radius:11px;flex:1;width:100%}
 .rc-quick input::placeholder{color:#595168;opacity:1}
 .rc-feedback{color:#413858;min-height:20px;font-size:12px;margin:4px 0 10px;font-weight:600}
-.rc-week{--hour:56px;--rowheight:616px;display:grid;grid-template-columns:46px repeat(5,minmax(0,1fr));border:1px solid #fff;background:#ffffff2c;border-radius:16px;overflow:hidden}
+.rc-week{--hour:56px;--rowheight:616px;display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));border:1px solid #fff;background:#ffffff2c;border-radius:16px;overflow:hidden}
 .rc-headcell{min-height:60px;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-bottom:1px solid var(--glass-line);border-right:1px solid var(--glass-line);font-size:11px;color:var(--glass-muted);text-align:center;line-height:1.25}
 .rc-headcell b{font-size:19px;color:var(--glass-text)}.rc-headcell.rc-today b{background:#47397d;color:#fff;border-radius:50%;height:30px;width:30px;display:grid;place-items:center}
 button.rc-headcell{background:none;border:0;border-bottom:1px solid var(--glass-line);border-right:1px solid var(--glass-line);padding:6px}
@@ -75,7 +75,7 @@ button.rc-headcell{background:none;border:0;border-bottom:1px solid var(--glass-
 .rcal .rc-mobile-days button[aria-pressed=true]{color:white;background:#443879;border-color:#443879}
 html[data-page=viewings] .cal{background:radial-gradient(ellipse at 15% 8%,#64a8d933,transparent 55%),radial-gradient(ellipse at 88% 80%,#9564d933,transparent 55%),var(--card)}
 html[data-page=viewings] .cal .d{background:transparent}
-@media(max-width:1200px){.rcal{grid-template-columns:205px minmax(0,1fr);gap:8px;padding:10px}.rcal-left,.rcal-right{padding:12px}.rc-week{grid-template-columns:36px repeat(5,minmax(0,1fr))}.rc-event{padding:4px}}
+@media(max-width:1200px){.rcal{grid-template-columns:205px minmax(0,1fr);gap:8px;padding:10px}.rcal-left,.rcal-right{padding:12px}.rc-week{grid-template-columns:36px repeat(7,minmax(0,1fr))}.rc-event{padding:4px}}
 @media(max-width:760px){
   .rcal{grid-template-columns:1fr;border-radius:20px;padding:9px}.rcal-left,.rcal-right{border-radius:17px}
   .rcal-left{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -95,3 +95,4 @@ html[data-page=viewings] .cal .d{background:transparent}
   .rcal-left{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
   .rc-next{margin:0;align-self:stretch}
 }
+@media(min-width:901px){.rc-week{grid-template-columns:38px repeat(7,minmax(72px,1fr));overflow-x:auto}.rc-headcell[data-rc-day] span{font-size:11px}.rc-event{overflow:hidden}}

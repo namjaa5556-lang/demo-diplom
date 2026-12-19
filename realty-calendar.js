@@ -14,7 +14,7 @@
   const fromDay=d=>new Date(d+'T00:00:00');
   const shift=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r;};
   const monday=d=>{const r=new Date(d);r.setHours(0,0,0,0);return shift(r,-(r.getDay()+6)%7);};
-  const week=d=>Array.from({length:5},(_,i)=>dayKey(shift(monday(d),i)));
+  const week=d=>Array.from({length:7},(_,i)=>dayKey(shift(monday(d),i)));
   const time=m=>pad(Math.floor(m/60))+':'+pad(m%60);
   const snap=m=>Math.round(m/30)*30;
   const classify=t=>/gym|workout|yoga|run\b|спорт|дасгал|фитнес/i.test(t)?'movement':

@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const c=require('../realty-calendar.js');
-const days=['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18'];
-test('Monday–Friday date calculation',()=>assert.deepEqual(c.week(new Date(2026,11,17)),days));
+const days=['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20'];
+test('Monday–Sunday date calculation',()=>assert.deepEqual(c.week(new Date(2026,11,17)),days));
 test('English quick-add: title, Thursday 1pm and category',()=>assert.deepEqual(c.parse('Lunch with Sam Thu 1pm',days),{day:days[3],start:780,length:60,title:'Lunch with Sam',calendar:'friends'}));
 test('Mongolian quick-add: 24-hour time and existing weekday',()=>assert.deepEqual(c.parse('Үйлчлүүлэгчтэй уулзах Пүрэв 13:30',days),{day:days[3],start:810,length:60,title:'Үйлчлүүлэгчтэй уулзах',calendar:'work'}));
 test('Movement and home categories; half-hour snap',()=>{
