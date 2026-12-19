@@ -1041,6 +1041,9 @@ html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad,html[
 <link rel="stylesheet" href="realty-ux.css?v=2">
 <link rel="stylesheet" href="realty-crm.css?v=2">
 <script src="realty-ux.js?v=1"></script>
+<link rel="stylesheet" href="realty-operations.css?v=1">
+<script src="realty-operations-core.js?v=1"></script>
+<script src="realty-operations.js?v=1"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1344,6 +1347,7 @@ async function loadAll(){
   if(S.leads.length){try{const qr=await sb.from('lead_note').select('lead_id,body,created_at').like('body','Байрны нэмэлт шаардлага: %').order('created_at',{ascending:false}).limit(1000);
   const lids=new Set(S.leads.map(l=>l.lead_id));for(const n of qr.data||[]){const req=wfParseNote(n.body);if(req&&lids.has(n.lead_id)&&!S.requirements[n.lead_id])S.requirements[n.lead_id]=req;}}catch(e){console.warn('requirements',e);}}
   S.webNo={};S.convs.filter(c=>!String(c.psid).startsWith('fb:')&&!isTest(c)&&!(c.lead_id&&S.leads.find(x=>x.lead_id===c.lead_id)?.full_name)).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at)).forEach((c,i)=>S.webNo[c.conv_id]=i+1);
+  if(S.agent)RealtyOps.observe(operationsContext()).catch(e=>console.warn('Operations sync',e.message));
   S.last={};for(const m of (ms.data||[]).slice().sort((a,b)=>new Date(a.sent_at)-new Date(b.sent_at))) S.last[m.conv_id]=m;
   {const t0=new Date();t0.setHours(0,0,0,0);S.botToday=(ms.data||[]).filter(m=>m.sender==='bot'&&new Date(m.sent_at)>=t0&&!isTest(S.convs.find(c=>c.conv_id===m.conv_id)||{psid:''})).length;}
   // Messenger-ээр бичсэн хүний нэрийг Facebook-ээс нэг удаа татаж хадгална
@@ -1352,6 +1356,7 @@ async function loadAll(){
 }
 /* ---------- Нэвтрэх ---------- */
 function authPage(form){
+  window.RealtyOps?.reset();
   document.getElementById('aiFab')?.remove();document.getElementById('aiP')?.remove();
   $('#app').innerHTML=`<div class="auth"><a class="homel" href="index.html">${I('back')}Нүүр хуудас руу буцах</a><div class="art"><div class="brand" style="padding:0"><div class="logo">DR</div><div><b>Demo Realty</b><small>Агентын самбар</small></div></div>
   <div><h2>Харилцагч бүрт цаг тухайд нь хариулж, үзлэг бүрээ нэг дороос хянаарай.</h2>
@@ -1423,9 +1428,9 @@ function renderNewPassword(){
     history.replaceState(null,'',location.pathname);boot().catch(fail);};
 }
 /* ---------- Бүтэц ---------- */
-const TABS=[['home','Өнөөдөр','home'],['tasks','Даалгавар','tasks'],['chats','Чат','chat'],['viewings','Хуанли','cal'],['deals','Хэлцэл','coin','Хэлцэл'],['listings','Зар','bld'],['map','Газрын зураг','map','Зураг'],['buyers','Худалдан авагч','users'],['owners','Байр өмчлөгч','key','Өмчлөгч'],['reports','Тайлан','chart'],['tools','Тооцоолуур','calc'],['settings','Тохиргоо','gear'],['help','Заавар','help']];
+const TABS=[['home','Өнөөдөр','home'],['tasks','Даалгавар','tasks'],['chats','Чат','chat'],['viewings','Хуанли','cal'],['deals','Хэлцэл','coin','Хэлцэл'],['operations','Ажлын урсгал','tasks','Урсгал'],['listings','Зар','bld'],['map','Газрын зураг','map','Зураг'],['buyers','Худалдан авагч','users'],['owners','Байр өмчлөгч','key','Өмчлөгч'],['reports','Тайлан','chart'],['tools','Тооцоолуур','calc'],['settings','Тохиргоо','gear'],['help','Заавар','help']];
 const RAILG=[['Өдөр тутам','home','Өнөөдрийн ажил, чат, уулзалт'],['Харилцагч','users','Худалдан авагч, байр өмчлөгч'],['Борлуулалт','coin','Хэлцэл, зар, газрын зураг'],['Шинжилгээ','chart','Тайлан, тооцоолуур'],['Тохиргоо','gear','Тохиргоо, заавар']];
-const NAVG=[['Өдөр тутам',['home','tasks','chats','viewings']],['Харилцагч',['buyers','owners']],['Борлуулалт',['deals','listings','map']],['Шинжилгээ, хэрэгсэл',['reports','tools']],['',['settings','help']]];
+const NAVG=[['Өдөр тутам',['home','tasks','chats','viewings']],['Харилцагч',['buyers','owners']],['Борлуулалт',['deals','operations','listings','map']],['Шинжилгээ, хэрэгсэл',['reports','tools']],['',['settings','help']]];
 const MPRIM=['home','chats','deals','viewings'];
 const waitingConvs=()=>S.convs.filter(c=>c.state==='handover'&&S.last[c.conv_id]?.sender!=='agent');
 const reqViewings=()=>S.viewings.filter(v=>v.status==='requested'&&new Date(v.end_at)>new Date());
@@ -1518,7 +1523,7 @@ function renderShell(){
   if(!themeWire.resize){themeWire.resize=true;thMedia.addEventListener('change',ev=>{const mode=$('#tMode'),palette=$('#tPal')?.closest('.tpw'),target=ev.matches?$('#out'):$('.tme');if(mode&&palette&&target){const pop=$('#tPop');if(pop){pop.hidden=true;$('#tPal').setAttribute('aria-expanded','false');}target.before(mode,palette);}});}
   $('#newB').onclick=e=>{e.stopPropagation();newMenu(e.currentTarget);};$('#aiSt').onclick=()=>{$('#aiFab')?.click();};
   $('#qsB').onclick=()=>qsearch();$('#qs2').onclick=()=>qsearch();$('#crmSearch').onclick=()=>qsearch();$('#crmHome').onclick=()=>go('home');$('#crmNew').onclick=e=>{e.stopPropagation();newMenu(e.currentTarget);};SYNC.at=SYNC.at||new Date();syncLabel();
-  const out=async()=>{await sb.auth.signOut();resetTab();renderLogin();};$('#out').onclick=out;$('#out2').onclick=out;
+  const out=async()=>{window.RealtyOps?.reset();await sb.auth.signOut();resetTab();renderLogin();};$('#out').onclick=out;$('#out2').onclick=out;
   render();
 }
 function render(){
@@ -1534,8 +1539,17 @@ function render(){
   const ai=$('#aiSt');if(ai)ai.innerHTML=`<span class="t"><span class="d"></span>AI туслах идэвхтэй</span><small>${S.botToday?`Өнөөдөр ${S.botToday} мессежэд хариулсан`:'Харилцагчийн асуултад хариулахад бэлэн'}${bd.chats?` · ${bd.chats} чат танд шилжсэн`:''}</small>`;
   if(render.navOnly)return;
   $('#main').onclick=null;$('#main').onkeydown=null;
-  ({home:vHome,tasks:vTasks,chats:vChats,listings:vListings,map:vMap,leads:vDeals,viewings:vViewings,owners:vOwners,buyers:vBuyers,deals:vDeals,reports:vReports,tools:vTools,settings:vSettings,help:vHelp})[S.tab]();
+  ({home:vHome,tasks:vTasks,chats:vChats,listings:vListings,map:vMap,leads:vDeals,viewings:vViewings,owners:vOwners,buyers:vBuyers,deals:vDeals,operations:vOperations,reports:vReports,tools:vTools,settings:vSettings,help:vHelp})[S.tab]();
 }
+function operationsContext(){return {sb,agent:S.agent,leads:S.leads,listings:S.listings,owners:S.owners,viewings:S.viewings,policies:S.policies,posts:S.posts,deals:S.deals,toast,
+    task:p=>taskDlg(null,p),listing:listingDlg,owner:ownerView,person:openPerson,view:id=>viewDlg(id),deal:p=>dealDlg(null,p),
+    newView:x=>viewDlg(null,null,{lead_id:+x.leadId,listing_id:+x.listingId,start_at:x.date,feedback:x.note,waitId:x.id})};}
+function vOperations(){
+  $('#main').innerHTML='<div id="opsWorkspace"></div>';
+  RealtyOps.mount($('#opsWorkspace'),operationsContext());
+}
+function openOperations(section){RealtyOps.open(section);go('operations');}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ops-section]');if(b){e.preventDefault();openOperations(b.dataset.opsSection);}});
 const lname=id=>S.listings.find(x=>x.listing_id===id)?.title||'Зар тодорхойгүй';
 const leadOf=id=>S.leads.find(x=>x.lead_id===id);
 const leadName=id=>{const l=leadOf(id);return l?(l.full_name||'Нэргүй худалдан авагч'):'—'};
@@ -1553,7 +1567,7 @@ const convName=c=>{const ld=c.lead_id&&leadOf(c.lead_id);const p=String(c.psid);
 const norm=t=>String(t||'').toLowerCase().replace(/[\s.\-]/g,'');
 const chan=c=>String(c.psid).startsWith('fb:')?['Messenger','fb']:isTest(c)?['Туршилтын чат','test']:['Вэб чат','web'];
 const chanChip=c=>`<span class="chip ${chan(c)[1]} cc2">${chan(c)[0]}</span>`;
-const head=(t,p,btn='')=>`<div class="ph"><div class="t"><h1>${t}</h1><p>${p}</p></div>${btn}</div>`;
+const head=(t,p,btn='')=>{const sec={deals:'deals',owners:'owners',listings:'property',buyers:'deals',viewings:'viewings',reports:'reports',home:'automation'}[S.tab];return `<div class="ph"><div class="t"><h1>${t}</h1><p>${p}</p></div>${sec?`<div class="ops-header-actions">${btn}<button type="button" class="btn ops-entry" data-ops-section="${sec}">Ажлын урсгал</button></div>`:btn}</div>`;};
 // Хуудас солих бүрт хөтчийн түүхэнд бичнэ: "Буцах" товч самбар дотор өмнөх хэсэг рүү буцна
 const TABKEYS=()=>TABS.map(t=>t[0]);
 // Хуудаснаас гарахад огнооны шүүлтүүрүүд анхны утга (энэ сар) руугаа буцна
@@ -3755,8 +3769,8 @@ function vList(h){
   ${past.length?`<h3 style="margin:20px 0 4px;font-size:14px" class="muted">Өмнөх үзлэг</h3>${past.map(v=>rowV(v,md(v.start_at))).join('')}`:''}</div>`;
   $('.card').onclick=e=>{const l=e.target.closest('[data-rc-local]');if(l){const x=rcLocal().find(t=>t.id===l.dataset.rcLocal);if(x)return rcEdit(x);}const b=e.target.closest('[data-v],[data-t2]');if(!b)return;if(b.dataset.v)viewDlg(+b.dataset.v);else taskDlg(+b.dataset.t2);};
 }
-function viewDlg(id,day){
-  const v=S.viewings.find(x=>x.viewing_id===id)||{status:'confirmed'};
+function viewDlg(id,day,preset={}){
+  const v=S.viewings.find(x=>x.viewing_id===id)||{status:'confirmed',...preset};
   const st=v.start_at?new Date(v.start_at):(day?new Date(day+'T00:00'):new Date(Date.now()+864e5));if(!v.start_at)st.setHours(11,0,0,0);
   const dur=v.end_at?Math.round((new Date(v.end_at)-st)/6e4):30;
   const loc=new Date(st.getTime()-st.getTimezoneOffset()*6e4).toISOString().slice(0,16);
@@ -3798,7 +3812,7 @@ function viewDlg(id,day){
     const {error}=id?await sb.from('viewing').update(row).eq('viewing_id',id):await sb.from('viewing').insert(row);
     if(error){$('#ferr').textContent=friendly(error);return;}
     if(!id){const l2=leadOf(row.lead_id);if(l2&&['new','contacted'].includes(l2.stage))await sb.from('lead').update({stage:'viewing',last_contact_at:new Date().toISOString()}).eq('lead_id',l2.lead_id);}
-    await refresh(id?'Үзлэг шинэчлэгдлээ':'Үзлэг товлогдлоо');};
+    await refresh(id?'Үзлэг шинэчлэгдлээ':'Үзлэг товлогдлоо');if(preset.waitId&&status!=='cancelled')await RealtyOps.markBooked(preset.waitId);};
 }
 
 /* ---------- Байр өмчлөгч: байрны хаягаар ---------- */
