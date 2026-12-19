@@ -1041,9 +1041,9 @@ html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad,html[
 <link rel="stylesheet" href="realty-ux.css?v=2">
 <link rel="stylesheet" href="realty-crm.css?v=2">
 <script src="realty-ux.js?v=1"></script>
-<link rel="stylesheet" href="realty-operations.css?v=1">
+<link rel="stylesheet" href="realty-operations.css?v=2">
 <script src="realty-operations-core.js?v=1"></script>
-<script src="realty-operations.js?v=1"></script>
+<script src="realty-operations.js?v=2"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1543,12 +1543,12 @@ function render(){
 }
 function operationsContext(){return {sb,agent:S.agent,leads:S.leads,listings:S.listings,owners:S.owners,viewings:S.viewings,policies:S.policies,posts:S.posts,deals:S.deals,toast,
     task:p=>taskDlg(null,p),listing:listingDlg,owner:ownerView,person:openPerson,view:id=>viewDlg(id),deal:p=>dealDlg(null,p),
-    newView:x=>viewDlg(null,null,{lead_id:+x.leadId,listing_id:+x.listingId,start_at:x.date,feedback:x.note,waitId:x.id})};}
+    navigate:section=>go(section),newView:x=>viewDlg(null,null,{lead_id:+x.leadId,listing_id:+x.listingId,start_at:x.date,feedback:x.note,waitId:x.id})};}
 function vOperations(){
   $('#main').innerHTML='<div id="opsWorkspace"></div>';
   RealtyOps.mount($('#opsWorkspace'),operationsContext());
 }
-function openOperations(section){RealtyOps.open(section);go('operations');}
+function openOperations(section){go('operations',{opsSection:section});}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ops-section]');if(b){e.preventDefault();openOperations(b.dataset.opsSection);}});
 const lname=id=>S.listings.find(x=>x.listing_id===id)?.title||'Зар тодорхойгүй';
 const leadOf=id=>S.leads.find(x=>x.lead_id===id);
@@ -1567,14 +1567,14 @@ const convName=c=>{const ld=c.lead_id&&leadOf(c.lead_id);const p=String(c.psid);
 const norm=t=>String(t||'').toLowerCase().replace(/[\s.\-]/g,'');
 const chan=c=>String(c.psid).startsWith('fb:')?['Messenger','fb']:isTest(c)?['Туршилтын чат','test']:['Вэб чат','web'];
 const chanChip=c=>`<span class="chip ${chan(c)[1]} cc2">${chan(c)[0]}</span>`;
-const head=(t,p,btn='')=>{const sec={deals:'deals',owners:'owners',listings:'property',buyers:'deals',viewings:'viewings',reports:'reports',home:'automation'}[S.tab];return `<div class="ph"><div class="t"><h1>${t}</h1><p>${p}</p></div>${sec?`<div class="ops-header-actions">${btn}<button type="button" class="btn ops-entry" data-ops-section="${sec}">Ажлын урсгал</button></div>`:btn}</div>`;};
+const head=(t,p,btn='')=>{const link={deals:['deals','Хэлцлийн явц'],owners:['owners','Үйлчилгээний явц'],listings:['property','Хөрөнгийн карт'],buyers:['duplicates','Давхардал шалгах'],viewings:['viewings','Үзлэгийн хүсэлт'],reports:['reports','Хэлцлийн шинжилгээ'],tasks:['automation','Сануулга']}[S.tab];return `<div class="ph"><div class="t"><h1>${t}</h1><p>${p}</p></div>${link?`<div class="ops-header-actions">${btn}<button type="button" class="btn ops-entry" data-ops-section="${link[0]}">${link[1]}</button></div>`:btn}</div>`;};
 // Хуудас солих бүрт хөтчийн түүхэнд бичнэ: "Буцах" товч самбар дотор өмнөх хэсэг рүү буцна
 const TABKEYS=()=>TABS.map(t=>t[0]);
 // Хуудаснаас гарахад огнооны шүүлтүүрүүд анхны утга (энэ сар) руугаа буцна
 function resetFilters(){S.rr=null;S.dr=null;if(S.tf)S.tf.r=mkRange('thisM');S.cal=null;S.weekAnchor=null;S.waitAll=false;S.tasksAll=false;S.chatAll=false;if(S.cf){S.cf.day='';}S.dayConvs=null;}
 function setTab(tab,push=true){S.pid=null;if(tab==='leads')tab='deals';if(!TABKEYS().includes(tab))tab='home';const prev=S.tab;if(prev!==tab)resetFilters();S.tab=tab;
   if(push&&prev!==tab)history.pushState({tab,from:prev},'','#'+tab);else history.replaceState({tab,from:history.state?.from||null},'','#'+tab);}
-const go=(tab,extra)=>{setTab(tab);Object.assign(S,extra||{});render();scrollTo(0,0);};
+const go=(tab,extra)=>{if(tab==='operations')RealtyOps.open(extra?.opsSection||'deals');setTab(tab);Object.assign(S,extra||{});render();scrollTo(0,0);};
 addEventListener('popstate',e=>{if(!S.agent)return;const t=(e.state?.tab||(location.hash.slice(1)||'home')).replace(/^leads$/,'deals');if($('#dlg').open)$('#dlg').close();const nt=TABKEYS().includes(t)?t:'home';if(nt!==S.tab)resetFilters();S.tab=nt;render();scrollTo(0,0);});
 const backBtn=()=>`<button type="button" class="btn sm ghost bk" id="bkB">${I('back')}Буцах</button>`;
 function wireBack(){const b=$('#bkB');if(b)b.onclick=()=>{if(history.state?.from)history.back();else go('home');};}

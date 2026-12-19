@@ -29,3 +29,75 @@
 @media(max-width:900px){.ops-layout{grid-template-columns:1fr}.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-head h1{font-size:23px}.ops-head{align-items:flex-start}}
 @media(max-width:520px){.ops-form{grid-template-columns:1fr}.ops-row{align-items:flex-start;flex-direction:column}.ops-row .ops-actions{max-width:100%;justify-content:flex-start}.ops-metrics b{font-size:17px}.ops-entry{font-size:12px!important}}
 @media(max-width:520px){.ops-header-actions{width:100%}.ops-header-actions>.btn.pri{flex:1}.ops-header-actions>.ops-entry{flex:1}}
+
+/* Daily workflow: compact, single-purpose views instead of a nine-tab board. */
+.ops-head{margin-bottom:14px;align-items:center}
+.ops-status{display:block;margin-top:4px;font-size:12px;color:var(--mut)}
+.ops-back{border:0;background:none;color:var(--mut);padding:0;margin:0 0 6px;font:inherit;cursor:pointer}
+.ops-back:hover{color:var(--accent)}
+.ops-offline{padding:20px!important;max-width:580px}
+.ops-offline h2{margin:0 0 8px;font-size:17px}
+.ops-offline p{color:var(--mut);max-width:48ch;margin-bottom:16px}
+.ops-tabs{gap:12px;margin-bottom:14px}
+.ops-tabs button{font-size:14px;padding:10px 14px}
+.ops-list-panel{padding:0!important;overflow:hidden;margin-bottom:12px!important}
+.ops-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px 12px}
+.ops-section-head h2{font-size:16px;font-weight:650;line-height:1.35;margin:0}
+.ops-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 18px 13px}
+.ops-filter{border:1px solid transparent;border-radius:var(--r);background:transparent;color:var(--mut);font:inherit;font-size:12px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.ops-filter span{font-variant-numeric:tabular-nums;margin-left:3px}
+.ops-filter.on{background:var(--soft);border-color:var(--line);color:var(--ink);font-weight:600}
+.ops-filter:focus-visible,.ops-disclosure-toggle:focus-visible,.ops-name:focus-visible,.ops-back:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ops-table-head,.ops-table-row{display:grid;grid-template-columns:minmax(170px,1.8fr) minmax(115px,1fr) minmax(125px,1fr) minmax(110px,auto);align-items:center;gap:14px;padding:11px 18px}
+.ops-table-head{font-size:12px;color:var(--mut);font-weight:600;background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ops-table-row{border-bottom:1px solid var(--line);min-width:0;min-height:66px}
+.ops-table-row:last-child{border-bottom:0}
+.ops-cell{min-width:0;overflow-wrap:anywhere}
+.ops-cell small,.ops-offer-price small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.ops-name{font:inherit;font-weight:650;color:var(--ink);border:0;background:transparent;padding:0;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.ops-name:hover{color:var(--accent);text-decoration:underline}
+.ops-badge{display:inline-block;width:max-content;max-width:100%;padding:4px 7px;line-height:1.35;font-size:11px;border-radius:4px;background:var(--soft);color:var(--ink2);font-weight:600;overflow-wrap:anywhere}
+.ops-badge[data-status="won"],.ops-badge[data-status="accepted"]{color:var(--ok);background:var(--ok2)}
+.ops-badge[data-status="lost"],.ops-badge[data-status="rejected"]{color:var(--bad);background:var(--bad2)}
+.ops-badge[data-status="pending"],.ops-badge[data-status="offer"],.ops-badge[data-status="contract"]{color:var(--warn);background:var(--warn2)}
+.ops-empty-state{text-align:center;padding:42px 18px;border-top:1px solid var(--line)}
+.ops-empty-state strong{font-size:15px;font-weight:650}
+.ops-empty-state p{color:var(--mut);font-size:13px;margin:8px auto;max-width:46ch}
+.ops-empty-state .btn{margin-top:7px}
+.ops-list-panel>.ops-row{padding:12px 18px}
+.ops-list-panel>.ops-row:last-child{border-bottom:0}
+.ops-offer-row{display:grid;grid-template-columns:minmax(170px,1.6fr) minmax(120px,1fr) auto}
+.ops-offer-price{display:grid;gap:5px;justify-items:start;min-width:0}
+.ops-disclosure{padding:0!important;margin-bottom:12px!important}
+.ops-disclosure-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;padding:14px 18px;text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.ops-disclosure-content{border-top:1px solid var(--line);padding:14px 18px}
+.ops-disclosure-content>.ops-form{padding:8px 0;border-bottom:1px solid var(--line)}
+.ops-disclosure-content>.ops-form:last-child{border-bottom:0}
+.ops-dialog .ops-form{grid-template-columns:1fr}
+.ops-dialog .ops-form>button{justify-self:stretch;margin-top:5px}
+.ops-dialog [hidden]{display:none!important}
+.ops-dialog .ops-empty-state{border-top:0;padding:16px 4px}
+.ops-dialog .ops-actions{margin:12px 0}
+@media(max-width:760px){
+ .ops-table-head{display:none}
+ .ops-table-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;min-height:auto;padding:14px}
+ .ops-table-row .ops-date{grid-row:2;grid-column:1}
+ .ops-table-row .ops-actions{grid-row:2;grid-column:2;justify-content:flex-end}
+ .ops-section-head{padding:14px}
+ .ops-filters{padding:0 14px 10px;gap:3px}
+ .ops-tabs{gap:3px}
+ .ops-tabs button{padding:10px 9px;font-size:13px}
+ .ops-list-panel>.ops-row{padding:12px 14px}
+ .ops-offer-row{grid-template-columns:minmax(0,1fr) auto}
+ .ops-offer-row .ops-actions{grid-column:1/-1}
+}
+@media(max-width:420px){.ops-head h1{font-size:21px}.ops-section-head h2{font-size:14px}.ops-section-head .btn{font-size:11px}.ops-filter{padding:5px 7px}.ops-tabs button{font-size:12px}.ops-table-row .ops-actions .btn{font-size:11px}.ops-list-panel>.ops-row .ops-actions{justify-content:flex-start}}
+.ops-list-panel{container-type:inline-size}
+@container (max-width:670px){
+ .ops-table-head{display:none}
+ .ops-table-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;min-height:auto;padding:14px}
+ .ops-table-row .ops-date{grid-row:2;grid-column:1}
+ .ops-table-row .ops-actions{grid-row:2;grid-column:2;justify-content:flex-end}
+ .ops-offer-row{grid-template-columns:minmax(0,1fr) auto}
+ .ops-offer-row .ops-actions{grid-column:1/-1}
+}
