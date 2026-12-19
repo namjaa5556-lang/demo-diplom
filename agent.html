@@ -1038,6 +1038,8 @@ html[data-m=dark] .task h3 .chip.warn,html[data-m=dark] .task h3 .chip.bad,html[
 <script src="realty-calendar.js?v=2"></script>
 <link rel="stylesheet" href="realty-workflow.css">
 <script src="realty-workflow.js"></script>
+<link rel="stylesheet" href="realty-ux.css?v=1">
+<script src="realty-ux.js?v=1"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1098,6 +1100,7 @@ async function locPicker(init,center,onSet){let L;try{L=await loadLF();}catch(e)
       $('#locRes').onclick=e=>{const b=e.target.closest('[data-gi]');if(!b)return;const r=rs[+b.dataset.gi];set([r.lat,r.lon],true);$('#locRes').innerHTML='';};}
     catch(e){$('#locRes').innerHTML=`<span class="err">${esc(e.message)}</span>`;}};
   $('#locGo').onclick=search;$('#locQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();}};
+  box.closest('form')?.addEventListener('ux:step',()=>{if(box.isConnected&&box.offsetWidth)requestAnimationFrame(()=>m.invalidateSize());});
   setTimeout(()=>m.invalidateSize(),120);return {map:m,center:c=>{if(!pt)m.setView(c,13);}};}
 // Худалдан авагчийн төлөх хэлбэрийг зар хүлээн авах эсэх
 const payFits=(ld,l)=>{const m=ld.pay_methods||[];if(!m.length)return true;
@@ -1506,15 +1509,6 @@ function renderShell(){
   <div class="rail" id="rail" role="tablist" aria-label="Цэсний бүлэг"></div><div class="apanel"><div class="aph" id="aph"></div><nav class="nav" id="nav" aria-label="Үндсэн цэс"></nav><div class="syncl" id="syncL" aria-live="polite"></div>
   <a class="homel2" href="index.html">${I('back')}Нүүр хуудас руу</a></div><button class="aist" id="aiSt" type="button"></button><div class="me"><div class="av g">${esc(initials(S.agent.full_name))}</div><div><b>${esc(S.agent.full_name)}</b><small>Агент</small></div><span class="mth"></span><button id="out" title="Гарах" aria-label="Гарах">${I('out')}</button></div></aside>
   <main id="main"></main></div>`;
-  // Route desktop wheel/trackpad input exclusively to the sidebar,
-  // including at its scroll boundaries. Leave browser zoom and mobile alone.
-  const sidebar=$('#app .shell > aside');
-  sidebar.addEventListener('wheel',event=>{
-    if(!matchMedia('(min-width:901px)').matches||event.ctrlKey||event.deltaY===0||event.target.closest?.('.tpop'))return;
-    if(event.cancelable)event.preventDefault();
-    const unit=event.deltaMode===1?16:event.deltaMode===2?sidebar.clientHeight:1;
-    sidebar.scrollTop+=event.deltaY*unit;
-  },{passive:false});
   $('#rail').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=+b.dataset.g,ks=NAVG[g][1];
     if(ks.length===1)return go(ks[0]);S.navG=g;render.navOnly=true;render();render.navOnly=false;};
   $('#nav').onclick=e=>{if(e.target.closest('[data-more]'))return moreDlg();const b=e.target.closest('[data-t]');if(b){go(b.dataset.t);}};
@@ -1576,36 +1570,38 @@ function vHome(){
   const wait=waitingConvs().filter(c=>!isTest(c)).sort((a,b)=>wfConvScore(b).score-wfConvScore(a).score||lastAt(b)-lastAt(a)),req=reqViewings().sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
   const tv=S.viewings.filter(v=>dayKey(v.start_at)===today&&['confirmed','requested'].includes(v.status)).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
   const lateL=S.leads.filter(late).sort((a,b)=>wfLeadScore(b).score-wfLeadScore(a).score),nw=S.leads.filter(l=>l.stage==='new');
-  const total=wait.length+req.length+lateL.length+(typeof dueNow==='function'?dueNow().length:0);
+  const priority=wfPriorityItems(),total=priority.length;
   const first=S.agent.full_name||'';
   const d0=new Date();d0.setHours(0,0,0,0);
   const week=[...Array(7)].map((_,i)=>{const d=new Date(+d0+i*864e5);return {d,n:S.viewings.filter(v=>v.status!=='cancelled'&&dayKey(v.start_at)===dayKey(d)).length};});
-  const aiConvs=S.convs.filter(c=>!isTest(c)&&(c.state==='bot'||c.state==='closed')).length;
+  
   const box=(cls,ic,title,n,hint,body,empty,more='')=>`<section class="card task" data-tile="${ic}"><h3><span class="ic" style="background:var(--${cls}2);color:var(--${cls})">${I(ic)}</span>${title}${n?`<span class="chip ${cls}">${n}</span>`:''}${more}</h3><p class="hint">${hint}</p>${n?body:`<div class="done">${I('check')}${empty}</div>`}</section>`;
   const dt=typeof dueNow==='function'?dueNow().sort((a,b)=>WF.taskPriority(b,now)-WF.taskPriority(a,now)):[];const fs=fbStale();
   $('#main').innerHTML=`<div class="hello"><div><h1>${greet}${first?', '+esc(first):''}</h1><p>${mnDate(now)} · ${total?`Танд анхаарах <b>${total}</b> ажил байна`:'Яаралтай ажил алга. Сайхан өдөр өнгөрүүлээрэй!'}</p></div>
-  <div class="sum"><div><b>${tv.length}</b><span>Өнөөдрийн үзлэг</span></div><div><b>${S.listings.filter(l=>l.status==='active').length}</b><span>Зарагдаж буй байр</span></div><div><b>${aiConvs}</b><span>AI горимтой эсвэл хаагдсан чат</span></div></div></div>
+  <div class="sum">${[[wait.length,'Хариу хүлээж буй чат','chat','chats'],[dt.length,'Хугацаа болсон ажил','tasks','tasks'],[tv.length,'Өнөөдрийн үзлэг','cal','viewings'],[S.listings.filter(l=>l.status==='active').length,'Зарагдаж буй байр','bld','listings']].map(([n,label,ic,tab])=>`<button class="ux-kpi" data-hometab="${tab}" type="button"><span class="ux-kpi-top"><span>${label}</span>${I(ic)}</span><b>${n}</b></button>`).join('')}</div></div>
   <div class="tasks">
-  ${box('warn','chat','Таны хариуг хүлээж буй чат',wait.length,'AI туслах эдгээр асуултад хариулах эрхгүй (үнэ тохиролцох, гэрээ г.м) тул танд шилжүүлсэн. Туршилтын чат энэ жагсаалтад ороогүй.',
+  ${box('warn','chat','Таны хариуг хүлээж буй чат',wait.length,'Таны хариулт шаардлагатай үндсэн сувгийн чат.',
     (S.waitAll?wait:wait.slice(0,5)).map(c=>`<div class="row"><div class="av">${esc(initials(convName(c)))}</div><div class="grow"><b>${esc(convName(c))} ${chanChip(c)}</b><small class="muted">${shortT(lastAt(c))} · ${esc((c.summary||S.last[c.conv_id]?.body||'').replace(/^Агентад шилжсэн:\s*/,'').slice(0,90))}</small></div><button class="btn sm pri" data-chat="${c.conv_id}">Хариулах</button></div>`).join('')
     +(wait.length>5?`<button class="btn sm ghost more5" data-wall="1">${S.waitAll?'Хураах ▴':`Бусад ${wait.length-5} чатыг харах ▾`}</button>`:''),'Хариу хүлээж буй чат алга')}
-  ${box('warn','cal','Баталгаажуулах үзлэг',req.length,'Харилцагч чатаар цаг сонгосон. Утсаар холбогдож баталгаажуулаад "Баталгаажуулах" дарна уу.',
+  ${box('warn','cal','Баталгаажуулах үзлэг',req.length,'Харилцагчийн хүссэн цагийг баталгаажуулна уу.',
     req.map(v=>{const l=leadOf(v.lead_id);return `<div class="row"><div class="when">${dayKey(v.start_at)===today?'Өнөөдөр':md(v.start_at)}<small>${fmtT(v.start_at)}</small></div><div class="grow"><b>${esc(leadName(v.lead_id))}</b><small class="muted">${esc(lname(v.listing_id))}</small></div><div class="acts2">${l?.phone?`<a class="btn sm" href="tel:${esc(l.phone)}">${I('phone')}${esc(l.phone)}</a>`:''}<button class="btn sm ok" data-conf="${v.viewing_id}">${I('check')}Баталгаажуулах</button></div></div>`}).join(''),'Баталгаажуулах үзлэг алга')}
-  ${dt.length?box('warn','tasks','Өнөөдрийн даалгавар',dt.length,'Таны товлосон ажил. Хийж дуусгаад зүүн талын дугуйг дарна уу.',
+  ${dt.length?box('warn','tasks','Өнөөдрийн даалгавар',dt.length,'Хугацаа болсон болон хэтэрсэн даалгавар.',
     (S.tasksAll?dt:dt.slice(0,5)).map(t=>`<div class="row"><button class="tchk" data-tdone="${t.task_id}" aria-label="Дууссан гэж тэмдэглэх"></button><div class="grow"><b>${esc(t.title)}</b><small class="muted">${dayKey(tDue(t))<dayKey(new Date())?'Хугацаа хэтэрсэн · '+md(tDue(t)):'Өнөөдөр '+fmtT(tDue(t))}${t.lead_id?' · '+esc(leadName(t.lead_id)):''}</small></div></div>`).join('')
     +(dt.length>5?`<button class="btn sm ghost more5" data-tall="1">${S.tasksAll?'Хураах ▴':`Бусад ${dt.length-5} даалгаврыг харах ▾`}</button>`:''),'','<button class="hgo" data-gotasks="1">Бүгдийг харах →</button>'):''}
   ${fs.length?box('warn','fb','Facebook-т нийтлэх зар',fs.length,`${FB_GAP}-аас олон хоног Facebook-т нийтлээгүй зар. Дахин нийтэлбэл зар шинээр харагдаж, сонирхол нэмэгдэнэ.`,
     fs.slice(0,5).map(({l,d})=>`<div class="row"><div class="grow"><b>${esc(l.title)}</b><small class="muted">Дугаар ${l.code??'—'} · ${d==null?'Огт нийтлээгүй':d+' хоногийн өмнө нийтэлсэн'}</small></div><button class="btn sm pri" data-lst="${l.listing_id}">${I('fb')}Нийтлэх</button></div>`).join('')+(fs.length>5?`<p class="muted" style="font-size:13px;margin:8px 0 0">Бусад ${fs.length-5} зар "Зар" хуудсанд байна.</p>`:''),''):''}
   ${box('ok','clock','Өнөөдрийн үзлэг',tv.length,'Өнөөдөр байр үзүүлэх уулзалтууд.',
     tv.map(v=>`<div class="row"><div class="when">${fmtT(v.start_at)}<small>${fmtT(v.end_at)} хүртэл</small></div><div class="grow"><b>${esc(leadName(v.lead_id))}</b><small class="muted">${esc(lname(v.listing_id))}</small></div>${chip(VSTAT[v.status])}</div>`).join(''),'Өнөөдөр үзлэг алга')}
-  ${box('bad','phone','Эргэн залгах худалдан авагч',lateL.length,'3-аас дээш хоног холбогдоогүй худалдан авагчид. Удвал өөр агент руу шилжих магадлалтай.',
+  ${box('bad','phone','Эргэн залгах худалдан авагч',lateL.length,'3-аас дээш хоног холбогдоогүй худалдан авагчид.',
     lateL.map(l=>`<div class="row"><div class="av">${esc(initials(l.full_name||'?'))}</div><div class="grow"><b>${esc(l.full_name||'Нэргүй худалдан авагч')}</b><small class="muted">${l.last_contact_at?daysAgo(l.last_contact_at)+' хоног холбогдоогүй':'Огт холбогдоогүй'} · ${stageName(l.stage)}</small></div><div class="acts2">${l.phone?`<a class="btn sm" href="tel:${esc(l.phone)}">${I('phone')}Залгах</a>`:''}<button class="btn sm" data-lead="${l.lead_id}">Нээх</button></div></div>`).join(''),'Бүх худалдан авагчтай цаг тухайд нь холбогдсон')}
   <section class="card task" data-tile="week"><h3><span class="ic" style="background:var(--gold2);color:var(--goldt)">${I('cal')}</span>Ойрын 7 хоног</h3><p class="hint">Өдөр бүрийн үзлэгийн тоо. Дарж хуанлид харна.</p>
   <div class="week">${week.map(w=>`<button data-day="${dayKey(w.d)}" style="--count:${w.n}" class="${dayKey(w.d)===today?'t':''}"><span>${WD[w.d.getDay()].slice(0,2)}</span><b>${w.n}</b><span>${md(w.d)}</span></button>`).join('')}</div></section>
   ${nw.length?box('info','users','Шинэ худалдан авагч',nw.length,'Сүүлд холбогдсон, хараахан ярилцаагүй хүмүүс.',nw.slice(0,5).map(l=>`<div class="row"><div class="av">${esc(initials(l.full_name||'?'))}</div><div class="grow"><b>${esc(l.full_name||'Нэргүй худалдан авагч')}</b><small class="muted">${esc(SRC[l.source]||'')} · ${esc(l.district_pref||'Дүүрэг тодорхойгүй')}${l.rooms_pref?' · '+l.rooms_pref+' өрөө':''}</small></div><button class="btn sm" data-lead="${l.lead_id}">Нээх</button></div>`).join(''),''):''}
   </div>`;
   wfHomePanel();
+  uxHomeLayout();
   $('#main').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.hometab)return go(t.dataset.hometab);
     if(t.dataset.chat)return go('chats',{openConv:+t.dataset.chat});
     if(t.dataset.gotasks)return go('tasks');
     if(t.dataset.wall){S.waitAll=!S.waitAll;return vHome();}
@@ -1641,7 +1637,7 @@ async function vChats(){
     if(S.openConv&&!keep.some(c=>c.conv_id===S.openConv)&&list.some(c=>c.conv_id===S.openConv))S.chatAll=true;
     else{hidden=list.length-keep.length;list=keep;}}
   let prevDay='';const items=list.map(c=>{const lm=S.last[c.conv_id];const d=lastAt(c);const dh=!['wait','priority'].includes(f.sort)&&dayKey(d)!==prevDay?`<div class="dayh">${relDay(d)}</div>`:'';prevDay=dayKey(d);
-    return dh+`<div class="ci ${S.openConv===c.conv_id?'on':''}" data-c="${c.conv_id}"><div class="av">${esc(initials(convName(c)))}</div><div class="grow"><b>${esc(convName(c))}</b><small>${esc(lm?((lm.sender==='customer'?'':lm.sender==='bot'?'AI: ':'Та: ')+lm.body.split('\n')[0]):lname(c.listing_id))}</small></div><div class="side"><span class="tm">${shortT(d)}</span>${chip(cstate(c))}${!isTest(c)?wfScorePill(wfConvScore(c)):''}<span class="chip ${chan(c)[1]}" style="font-size:11px;padding:1px 8px">${chan(c)[0]}</span></div></div>`;}).join('');
+    return dh+`<div class="ci ${S.openConv===c.conv_id?'on':''}" data-c="${c.conv_id}" role="button" tabindex="0" aria-pressed="${S.openConv===c.conv_id}"><div class="av">${esc(initials(convName(c)))}</div><div class="grow"><div class="ux-ci-top"><b title="${esc(convName(c))}">${esc(convName(c))}</b><time>${shortT(d)}</time></div><small>${esc(lm?((lm.sender==='customer'?'':lm.sender==='bot'?'AI: ':'Та: ')+lm.body.split('\n')[0]):lname(c.listing_id))}</small></div><div class="side">${chip(cstate(c))}${!isTest(c)?wfScorePill(wfConvScore(c)):''}<span class="chip ${chan(c)[1]}">${chan(c)[0]}</span></div></div>`;}).join('');
   $('#main').innerHTML=head('Чат'+helpBtn('chats'),`Messenger болон вэб чатаар харилцагчтай өрнөсөн яриа. ${w?`<b style="color:var(--warn)">${w} яриа таны хариуг хүлээж байна.</b>`:'Бүх ярианд хариулсан байна.'}`,
     `<button class="btn" id="rc">${I('refresh')}Шинэчлэх</button>`)+
   `<div class="cbar"><div><label for="cq">Хайх</label><input id="cq" value="${esc(f.q)}" placeholder="Нэр эсвэл мессежээр хайх"></div>
@@ -1650,7 +1646,7 @@ async function vChats(){
    <div><label for="cso">Эрэмбэ</label><select id="cso"><option value="recent" ${f.sort==='recent'?'selected':''}>Сүүлд холбогдсон эхэнд</option><option value="old" ${f.sort==='old'?'selected':''}>Хуучин нь эхэнд</option><option value="wait" ${f.sort==='wait'?'selected':''}>Хариу хүлээж буй эхэнд</option><option value="priority" ${f.sort==='priority'?'selected':''}>Сонирхлын оноогоор</option></select></div>
    <div><label for="cdy">Огноо</label><div style="display:flex;gap:6px"><input id="cdy" type="date" value="${esc(f.day)}" max="${dayKey(new Date())}">${f.day?`<button class="btn sm" id="cdx" title="Огноог арилгах" aria-label="Огноог арилгах">×</button>`:''}</div></div></div>
   <div class="cw ${S.openConv?'open':''}"><div class="card cl">${list.length?items+(hidden?`<button class="btn sm ghost more5" id="chAll">Өмнөх ${hidden} чатыг харах ▾</button>`:S.chatAll&&!f.q&&!S.dayConvs&&f.sort==='recent'?`<button class="btn sm ghost more5" id="chAll">Хураах ▴</button>`:''):`<div class="empty">${S.convs.length?'Шүүлтэд тохирох чат алга':'Одоогоор чат алга'}</div>`}</div>
-  <div class="card cv" id="cbox"><div class="empty" style="margin:auto">Зүүн талаас яриа сонгоно уу</div></div></div>`;
+  <div class="card cv" id="cbox"><div class="empty" style="margin:auto" role="status">${S.openConv?'Яриаг ачаалж байна…':'Харилцагчийн яриаг сонгоно уу'}</div></div><section class="card ux-context" id="uxChatContext" hidden aria-label="Харилцагчийн мэдээлэл"></section></div>`;
   $('#rc').onclick=async()=>{await loadAll();if(S.cf.day)return setChatDay(S.cf.day);render();toast('Шинэчиллээ');};
   $('#cq').oninput=e=>{S.cf.q=e.target.value;vChats();const i=$('#cq');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
   $('#cst').onchange=e=>{S.cf.st=e.target.value;vChats();};
@@ -1660,6 +1656,7 @@ async function vChats(){
   $('#cdx')&&($('#cdx').onclick=()=>setChatDay(''));
   $('#chAll')&&($('#chAll').onclick=e=>{e.stopPropagation();S.chatAll=!S.chatAll;vChats();});
   $('.cl').onclick=e=>{const r=e.target.closest('[data-c]');if(r){S.openConv=+r.dataset.c;vChats();}};
+  $('.cl').onkeydown=e=>{const r=e.target.closest('[data-c]');if(r&&['Enter',' '].includes(e.key)){e.preventDefault();r.click();}};
   if(S.openConv) openConv(S.openConv);
 }
 const MEDIA_RE=new RegExp('\\n?'+SB_URL.replace(/[.]/g,'\\.')+'/storage/v1/object/public/listing-media/\\S+$');
@@ -1668,16 +1665,16 @@ async function openConv(id){
   const {data,error}=await sb.from('message').select('*').eq('conv_id',id).order('sent_at');if(error)return fail(error);if(S.tab!=='chats'||S.openConv!==id||!$('#cbox'))return;
   const who={customer:'Харилцагч',bot:'AI туслах',agent:'Та'};
   const st=cstate(c);
-  $('#cbox').innerHTML=`<div class="hd"><button class="btn sm ghost back" id="bk">${I('back')}Буцах</button><div class="av">${esc(initials(convName(c)))}</div><div class="grow"><b>${esc(convName(c))}</b><div class="muted" style="font-size:13px">${chan(c)[0]} · ${esc(lname(c.listing_id))}</div><div style="margin-top:4px">${chip(st)}</div></div></div>
+  $('#cbox').innerHTML=`<div class="hd"><button class="btn sm ghost back" id="bk">${I('back')}Буцах</button><div class="av">${esc(initials(convName(c)))}</div><div class="grow"><b>${esc(convName(c))}</b><div class="muted" style="font-size:13px">${chan(c)[0]} · ${esc(lname(c.listing_id))}</div><div style="margin-top:4px">${chip(st)}</div></div><button class="btn sm" type="button" id="uxContextToggle" aria-expanded="false" aria-controls="uxChatContext">${I('users')}Мэдээлэл</button></div>
   ${c.state==='handover'&&c.summary?`<div class="sumbox"><b>Яагаад танд шилжсэн бэ:</b> ${esc(c.summary.replace(/^Агентад шилжсэн:\s*/,''))}</div>`:''}
-  ${c.lead_id&&leadOf(c.lead_id)?'<div class="wf-toolbar"><button class="btn sm" id="wfChatLead">Худалдан авагчийн карт</button><button class="btn sm" id="wfChatTask">Дараагийн ажил товлох</button></div>':''}
   <div class="msgs" id="msgs">${data.map((m,i)=>{const prev=data[i-1];const dt=(m.sender==='bot'&&prev&&prev.sender==='customer')?((new Date(m.sent_at)-new Date(prev.sent_at))/1000).toFixed(1)+' сек-д':'';
     const im=m.body.match(MEDIA_RE);const txt=im?m.body.replace(MEDIA_RE,'').trim():m.body;
     const auto=m.sender==='bot'&&txt.startsWith('↻ ');
     return `<div class="bub ${m.sender}">${esc(auto?txt.slice(2):txt)}${im?`<img src="${esc(im[0].trim())}" alt="Илгээсэн зураг" loading="lazy">`:''}<small>${who[m.sender]}${auto?' · автомат сануулга':''} · ${fmtDT(m.sent_at)}${m.category&&m.sender==='customer'?' · '+(CAT[m.category]||m.category):''}${dt?' · '+dt+' хариулсан':''}</small></div>`}).join('')||'<p class="muted">Мессеж алга</p>'}</div>
   <form id="rf" class="reply"><input id="rt" placeholder="Харилцагчид хариу бичих..." aria-label="Хариу" autocomplete="off"><button class="btn pri">Илгээх</button></form>
   <div class="acts">${c.state==='bot'?`<button class="btn sm" id="toA">Би өөрөө хариулна</button>`:c.state==='handover'?`<button class="btn sm" id="toB">${I('spark')}AI-д буцааж өгөх</button>`:''}${c.state!=='closed'?'<button class="btn sm" id="cl">Яриаг хаах</button>':'<button class="btn sm" id="toB">Дахин нээх</button>'}</div>
-  <p class="muted" style="font-size:12.5px;margin:8px 0 0">"Би өөрөө хариулна" дарвал AI туслах энэ ярианд 30 минут хариулахгүй. "AI-д буцааж өгөх" дарвал дахин хариулж эхэлнэ.</p>`;
+  <details class="ux-chat-help"><summary>AI горимын тухай</summary>"Би өөрөө хариулна" дарвал AI туслах энэ ярианд 30 минут хариулахгүй. "AI-д буцааж өгөх" дарвал дахин хариулж эхэлнэ.</details>`;
+  uxChatContext(c);
   $('#wfChatLead')&&($('#wfChatLead').onclick=()=>openPerson(c.lead_id));$('#wfChatTask')&&($('#wfChatTask').onclick=()=>wfTaskForLead(c.lead_id));
   const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;
   if(S.draftFor?.conv===id){$('#rt').value=S.draftFor.text;S.draftFor=null;$('#rt').focus();toast('AI-ийн бэлдсэн мессежийг оруулав. Шалгаад "Илгээх" дарна уу.');}
@@ -1704,12 +1701,12 @@ function vListings(){
   <div><label for="fr">Өрөө</label><select id="fr"><option value="">Бүгд</option>${[1,2,3,4,5].map(n=>`<option ${f.rooms==n?'selected':''}>${n}</option>`).join('')}</select></div>
   <div><label for="fpay">Төлбөр</label><select id="fpay"><option value="">Бүгд</option>${Object.entries(PAYM).map(([k,v])=>`<option value="${k}" ${f.pay===k?'selected':''}>${v} авна</option>`).join('')}</select></div></div>
   ${rows.length?`<div class="lg">${rows.map(l=>{const p=S.policies.find(x=>x.listing_id===l.listing_id&&x.field_name==='price');return `<article class="card lst" data-id="${l.listing_id}" tabindex="0">
-   <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(l.title)}</h3>${chip(LSTAT[l.status]||[l.status,''])}</div>
+   <div class="ux-list-media"><div class="ux-list-status">${chip(LSTAT[l.status]||[l.status,''])}</div></div><div class="ux-list-body"><h3 title="${esc(l.title)}">${esc(l.title)}</h3>
    <div class="muted" style="font-size:13px">${esc(l.district)}${l.address?' · '+esc(l.address):''}</div>
    <div class="price">${sat(l.price)}</div>
    <div class="specs"><span class="chip navy" title="Постын коммент дээр энэ дугаарыг бичвэл мэдээлэл Messenger-ээр очно">№ ${l.code??'—'}</span><span class="chip">${l.rooms} өрөө</span><span class="chip">${l.area_m2} м²</span>${floorTxt(l)?`<span class="chip">${floorTxt(l)}</span>`:''}${condTxt(l)?`<span class="chip">${esc(condTxt(l))}</span>`:''}${l.loan_ok?'<span class="chip ok">Зээл болно</span>':''}${l.accepts_barter?`<span class="chip info" title="Бартерт авна: ${esc(lBarter(l))}">Бартер: ${esc(lBarter(l))}</span>`:''}${l.certificate_ready?'<span class="chip ok">Гэрчилгээ бэлэн</span>':''}${hasLoc(l)?'<span class="chip" title="Газрын зураг дээр байршил тэмдэглэсэн">📍 Байршилтай</span>':''}</div>
    <div class="foot"><span title="AI туслах харилцагчид үнийг хэзээ хэлэх вэ">AI үнийг: <b>${p?RULE_S[p.rule]:'—'}</b></span>${(()=>{const fp=S.posts.find(x=>x.listing_id===l.listing_id&&x.channel==='facebook');return fp?`<span class="chip info">Facebook · ${md(fp.posted_at)}</span>`:`<span>${md(l.updated_at)} шинэчилсэн</span>`})()}</div>
-   <div class="acts3"><button class="btn sm" data-send="${l.listing_id}">${I('send')}Харилцагчид илгээх</button><button class="btn sm ghost" data-cpc="${l.listing_id}">${I('copy')}Зураг хуулах</button></div></article>`}).join('')}</div>`:'<div class="empty">Шүүлтэд тохирох зар алга</div>'}`;
+   </div><div class="acts3 ux-list-actions"><button class="btn sm pri" data-send="${l.listing_id}">${I('send')}Илгээх</button><button class="btn sm" data-cpc="${l.listing_id}">${I('copy')}Зураг хуулах</button></div></article>`}).join('')}</div>`:'<div class="empty">Шүүлтэд тохирох зар алга</div>'}`;
   const upd=(k,v)=>{S.f[k]=v;vListings();if(k==='q'){const i=$('#fq');i.focus();i.setSelectionRange(v.length,v.length);}};
   $('#fq').oninput=e=>upd('q',e.target.value);$('#fd').onchange=e=>upd('district',e.target.value);
   $('#fs').onchange=e=>upd('status',e.target.value);$('#fr').onchange=e=>upd('rooms',e.target.value);$('#fpay').onchange=e=>upd('pay',e.target.value);
@@ -1827,6 +1824,7 @@ function listingDlg(id){
     const r2=await sb.from('disclosure_policy').upsert({listing_id:data.listing_id,field_name:'price',rule:fd.get('rule')},{onConflict:'listing_id,field_name'});
     if(r2.error){$('#ferr').textContent=r2.error.message;return;}
     await refresh(id?'Зар шинэчлэгдлээ':'Зар нэмэгдлээ');};
+  if(!id&&window.RealtyUX)uxListingWizard();
 }
 function confirmDlg(msg,ok){openDlg(`<h2>Итгэлтэй байна уу?</h2><p>${esc(msg)}</p><div class="acts"><button class="btn" id="cn">Үгүй</button><button class="btn pri" id="cy" style="background:var(--bad);border-color:var(--bad)">Тийм, устгах</button></div>`);
   $('#cn').onclick=closeDlg;$('#cy').onclick=()=>ok().catch(fail);}
@@ -2634,7 +2632,8 @@ function aiMount(){if($('#aiFab'))return;const f=document.createElement('div');f
   $('#aiP').onclick=aiAct;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AI.open&&!$('#dlg')?.open)aiToggle(false);});
   aiWelcome();}
 function aiToggle(v){AI.open=v;$('#aiP').hidden=!v;$('#aiFab').hidden=v;if(v)setTimeout(()=>$('#aiQ').focus(),50);}
-function aiWelcome(){$('#aiLog').innerHTML=`<div class="aim bot"><b>Сайн байна уу, ${esc(String(S.agent?.full_name||'').split(/\s+/)[0])}!</b><p>Би таны харилцагч, чат, үзлэг, зар, байрны эзэдтэй холбоотой асуултад самбарын өгөгдлөөс хариулна. Жишээ нь:</p><div class="aisug">${AI_SUG.map(s=>`<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;}
+function aiWelcome(){const groups=[['Өдөр тутмын ажил',[0,2,3,8]],['Харилцагч',[1,5,6]],['Зар ба гэрээ',[4,7]],['Тайлан',[9,10]]];
+  $('#aiLog').innerHTML=`<div class="aim bot"><b>Сайн байна уу!</b><p>Самбарын мэдээллээс асуулт асуух эсвэл доорх сэдвээс сонгоно уу.</p>${groups.map(([name,inds],i)=>`<details class="ux-ai-group" ${i===0?'open':''}><summary>${esc(name)}</summary><div class="aisug">${inds.map(j=>`<button type="button" data-q="${esc(AI_SUG[j])}">${esc(AI_SUG[j])}</button>`).join('')}</div></details>`).join('')}</div>`;}
 async function aiAsk(q){q=String(q||'').trim();if(!q||AI.busy)return;AI.busy=true;$('#aiQ').value='';$('#aiQ').style.height='auto';
   const log=$('#aiLog');log.insertAdjacentHTML('beforeend',`<div class="aim me">${esc(q)}</div><div class="aim bot ld" id="aiLd"><span></span><span></span><span></span></div>`);log.scrollTop=log.scrollHeight;
   const t0=performance.now();
@@ -3461,6 +3460,7 @@ async function leadDlg(id){
     const q=id?sb.from('lead').update(row).eq('lead_id',id):sb.from('lead').insert(row);
     const {error}=await q;if(error){$('#ferr').textContent=friendly(error);return;}
     await refresh(id?'Мэдээлэл шинэчлэгдлээ':'Худалдан авагч нэмэгдлээ');};
+  if(!id&&window.RealtyUX)uxLeadWizard();
 }
 
 /* ---------- Хуанли ---------- */
@@ -3888,6 +3888,7 @@ function ownerDlg(id,preset={}){
       partner_name:src==='partner'?t('partner_name'):null,partner_phone:src==='partner'?t('partner_phone'):null,note:fd.get('note')||null,agent_id:S.agent.agent_id};
     const {error}=id?await sb.from('owner').update(row).eq('owner_id',id):await sb.from('owner').insert(row);
     if(error){$('#ferr').textContent=friendly(error);return;}await refresh(id?'Мэдээлэл шинэчлэгдлээ':'Байр бүртгэгдлээ');};
+  if(!id&&window.RealtyUX)uxOwnerWizard();
 }
 /* ---------- Ажлын урсгалын нэмэлт хэрэгслүүд ---------- */
 const WF=window.RealtyWorkflow;
@@ -3936,7 +3937,7 @@ function wfPriorityItems(){
 }
 function wfPriorityRows(rows){return rows.map(r=>'<div class="wf-row"><span class="wf-pill wf-'+(r.score>=85?'hot':r.score>=65?'warm':'cold')+'">'+(r.score>=85?'Яаралтай':r.score>=65?'Чухал':'Хэвийн')+'</span><div class="grow"><b>'+esc(r.title)+'</b><small>'+esc(r.why)+'</small></div><button class="btn sm" data-wfp="'+r.type+':'+r.id+'">Нээх</button></div>').join('');}
 function wfPriorityAction(k,id){if(k==='chat'){const c=S.convs.find(c=>c.conv_id===id);if(!c)return toast('Чат олдсонгүй.',{err:true});S.dayConvs=null;go('chats',{openConv:id,cf:{...S.cf,ch:isTest(c)?'test':'',q:'',st:'',day:''}});}else if(k==='view')viewDlg(id);else if(k==='task')taskDlg(id);else if(k==='owner')ownerView(id);else if(k==='lead')openPerson(id);}
-function wfHomePanel(){const rr=wfPriorityItems();const e=document.createElement('section');e.className='card wf-priority';e.innerHTML='<div class="row"><div class="grow"><h3>'+I('spark')+' Нэн түрүүнд хийх ажил</h3><small class="muted">Хугацаа, хариу хүлээсэн чат, үзлэгийн хүсэлт, гэрээ болон эргэн холбогдох ажлаар эрэмбэлэв. Туршилтын чат ороогүй.</small></div><span class="chip">'+rr.length+' ажил</span></div>'+(rr.length?wfPriorityRows(rr.slice(0,S.wfAll?rr.length:5)):'<div class="empty">Яаралтай ажил алга.</div>')+(rr.length>5?'<button class="btn sm ghost" id="wfShowAll">'+(S.wfAll?'Хураах':'Бүх ажлыг харах')+'</button>':'');
+function wfHomePanel(){const rr=wfPriorityItems();const e=document.createElement('section');e.className='card wf-priority';e.innerHTML='<div class="row"><div class="grow"><h3>'+I('spark')+' Нэн түрүүнд хийх ажил</h3><small class="muted">Ач холбогдол болон хугацаагаар эрэмбэлсэн ажил.</small></div><span class="chip">'+rr.length+' ажил</span></div>'+(rr.length?wfPriorityRows(rr.slice(0,S.wfAll?rr.length:5)):'<div class="empty">Яаралтай ажил алга.</div>')+(rr.length>5?'<button class="btn sm ghost" id="wfShowAll">'+(S.wfAll?'Хураах':'Бүх ажлыг харах')+'</button>':'');
  $('#main .hello').after(e);e.onclick=ev=>{const b=ev.target.closest('[data-wfp]');if(b){ev.stopPropagation();const [k,id]=b.dataset.wfp.split(':');wfPriorityAction(k,+id);}else if(ev.target.closest('#wfShowAll')){ev.stopPropagation();S.wfAll=!S.wfAll;vHome();}};}
 const wfCompareIds=new Set();let wfCompareAgent=null;
 function wfCover(l){const p=photosOf(l.listing_id)[0];return p?'<img class="wf-cover" src="'+esc(p.file_url)+'" alt="'+esc(l.title)+'" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="wf-nophoto" hidden>'+I('bld')+'Зураг ачаалагдсангүй</div>':'<div class="wf-nophoto">'+I('bld')+'Байрны зураг оруулаагүй</div>';}
@@ -3948,7 +3949,7 @@ function wfComparisonDlg(){const ls=S.listings.filter(l=>wfCompareIds.has(l.list
 }
 function wfListingToolbar(){if(wfCompareAgent!==S.agent.agent_id){wfCompareIds.clear();wfCompareAgent=S.agent.agent_id;}for(const id of wfCompareIds)if(!S.listings.some(l=>l.listing_id===id))wfCompareIds.delete(id);const toolbar=document.createElement('div');toolbar.className='wf-toolbar';toolbar.innerHTML='<button class="btn" id="wfCmpBtn">'+I('grid')+'Харьцуулах ('+wfCompareIds.size+'/4)</button><button class="btn" id="wfCmpClear">Сонголт арилгах</button><button class="btn" id="wfCma">'+I('chart')+'Үнийн жишиг</button><span class="muted">2–4 байр сонгож харьцуулна.</span>';$('.filters').after(toolbar);
  $('#wfCmpBtn').onclick=wfComparisonDlg;$('#wfCmpClear').onclick=()=>{wfCompareIds.clear();vListings();};$('#wfCma').onclick=wfCmaDlg;
- document.querySelectorAll('.lst').forEach(card=>{const l=S.listings.find(x=>x.listing_id===+card.dataset.id);if(!l)return;card.insertAdjacentHTML('afterbegin',wfCover(l));const b=document.createElement('button');b.className='btn sm';b.type='button';b.textContent='Тохирох худалдан авагч';b.onclick=e=>{e.stopPropagation();wfListingBuyers(l.listing_id);};card.append(b);const label=document.createElement('label');label.className='chk';label.innerHTML='<input type="checkbox" '+(wfCompareIds.has(l.listing_id)?'checked':'')+'> Харьцуулах';label.onclick=e=>e.stopPropagation();label.onchange=e=>{if(e.target.checked&&wfCompareIds.size>=4){e.target.checked=false;return toast('Дээд тал нь 4 байр харьцуулна.',{err:true});}if(e.target.checked)wfCompareIds.add(l.listing_id);else wfCompareIds.delete(l.listing_id);$('#wfCmpBtn').innerHTML=I('grid')+'Харьцуулах ('+wfCompareIds.size+'/4)';};card.append(label);});
+ document.querySelectorAll('.lst').forEach(card=>{const l=S.listings.find(x=>x.listing_id===+card.dataset.id);if(!l)return;card.querySelector('.ux-list-media').insertAdjacentHTML('afterbegin',wfCover(l));const b=document.createElement('button');b.className='btn sm ux-list-match';b.type='button';b.textContent='Тохирох худалдан авагч';b.onclick=e=>{e.stopPropagation();wfListingBuyers(l.listing_id);};card.querySelector('.ux-list-actions').append(b);const label=document.createElement('label');label.className='chk ux-list-select';label.innerHTML='<input type="checkbox" aria-label="'+esc(l.title)+' харьцуулах" '+(wfCompareIds.has(l.listing_id)?'checked':'')+'><span>Харьцуулах</span>';label.onclick=e=>e.stopPropagation();label.onchange=e=>{if(e.target.checked&&wfCompareIds.size>=4){e.target.checked=false;return toast('Дээд тал нь 4 байр харьцуулна.',{err:true});}if(e.target.checked)wfCompareIds.add(l.listing_id);else wfCompareIds.delete(l.listing_id);$('#wfCmpBtn').innerHTML=I('grid')+'Харьцуулах ('+wfCompareIds.size+'/4)';$('#wfCmpBtn').disabled=wfCompareIds.size<2;$('#wfCmpClear').disabled=!wfCompareIds.size;};card.querySelector('.ux-list-media').append(label);});$('#wfCmpBtn').disabled=wfCompareIds.size<2;$('#wfCmpClear').disabled=!wfCompareIds.size;
 }
 function wfListingBuyers(id){const l=S.listings.find(x=>x.listing_id===id);if(!l)return;const rs=l.status==='active'?S.leads.filter(x=>!isDone(x.stage)).map(x=>({l:x,m:WF.match(x,l,wfExtra(x.lead_id))})).filter(x=>x.m.sc!==null&&x.m.compatible&&x.m.sc>=60).sort((a,b)=>b.m.sc-a.m.sc):[];
  openDlg('<h2>Тохирох худалдан авагч</h2><p class="sub">'+esc(l.title)+' · Бүртгэгдсэн хэрэгцээний нийцэл; автоматаар мессеж илгээхгүй.</p>'+(rs.length?rs.map(({l,m})=>'<div class="wf-row"><div class="grow"><b>'+esc(l.full_name||'Нэргүй худалдан авагч')+' · '+m.sc+'%</b>'+wfCriteria(m)+'</div><button class="btn sm" data-wf-lead="'+l.lead_id+'">Карт нээх</button></div>').join(''):'<div class="empty">Тохирох идэвхтэй худалдан авагч алга.</div>')+'<div class="acts"><button class="btn" id="wfListBack">Хаах</button></div>');
@@ -3968,6 +3969,50 @@ function wfRouteDlg(){openDlg('<h2>Үзлэгийн маршрут</h2><p class=
 }
 function wfReportKpis(since,until){const ds=S.deals.filter(d=>+new Date(d.closed_at)>=since&&+new Date(d.closed_at)<until),vs=S.viewings.filter(v=>+new Date(v.start_at)>=since&&+new Date(v.start_at)<until&&v.status==='done'),unique=new Set(ds.map(d=>d.lead_id).filter(Boolean));return '<div class="wf-metrics">'+[['Борлуулалтын дүн',mnt(ds.reduce((a,d)=>a+Number(d.price||0),0)),ds.length+' бүртгэл'],['Бүртгэсэн шимтгэл',mnt(ds.reduce((a,d)=>a+Number(d.commission||0),0)),'Бодитоор хүлээн авсан орлого гэсэн үг биш'],['Болсон үзлэг',vs.length,'Сонгосон хугацаанд']].map(([a,b,c])=>'<div class="card"><small>'+a+'</small><b>'+b+'</b><small>'+c+'</small></div>').join('')+'</div>';}
 function wfAIAnswer(){const rows=wfPriorityItems().slice(0,6);return {sum:rows.length?'Самбарын бүртгэлээс өнөөдрийн тэргүүлэх '+rows.length+' ажлыг санал болгож байна. Энэ нь тогтоосон дүрэмд тулгуурласан ажлын эрэмбэ.':'Яаралтай ажил одоогоор алга.',acc:rows.map(r=>'<div class="aim2"><span>'+esc(r.title)+'</span><small>'+esc(r.why)+'</small><button class="btn sm" data-ai="'+({chat:'conv',task:'task',view:'view',owner:'owner',lead:'lead'}[r.type])+':'+r.id+'">Нээх</button></div>').join(''),kpi:''};}
+
+/* ---------- Интерфэйсийн зохион байгуулалт ---------- */
+function uxHomeLayout(){
+ const main=$('#main'),priority=main.querySelector('.wf-priority'),tasks=main.querySelector('.tasks');if(!priority||!tasks)return;
+ const grid=document.createElement('div');grid.className='ux-homegrid';
+ const schedule=document.createElement('section');schedule.className='ux-schedule';schedule.setAttribute('aria-label','Өнөөдрийн болон ойрын үзлэгийн хуваарь');
+ priority.before(grid);grid.append(priority,schedule);
+ for(const key of ['clock','week']){const n=tasks.querySelector('[data-tile="'+key+'"]');if(n)schedule.append(n);}
+ tasks.classList.add('ux-secondary');
+ const detail=document.createElement('details');detail.className='ux-allwork';detail.open=!!S.uxAllWork;detail.ontoggle=()=>{S.uxAllWork=detail.open;};
+ const summary=document.createElement('summary');summary.textContent='Ажлын дэлгэрэнгүй жагсаалт';const activity=document.createElement('p');activity.className='muted';activity.style.cssText='font-size:12px;margin:0 0 10px';activity.textContent='AI горимтой эсвэл хаагдсан чат: '+S.convs.filter(c=>!isTest(c)&&(c.state==='bot'||c.state==='closed')).length;
+ const all=document.createElement('div');all.className='tasks';
+ for(const key of ['chat','cal','tasks','phone']){const n=tasks.querySelector('[data-tile="'+key+'"]');if(n)all.append(n);}
+ detail.append(summary,activity,all);tasks.after(detail);
+ if(!tasks.children.length)tasks.hidden=true;
+}
+function uxChatContext(c){
+ const panel=$('#uxChatContext'),btn=$('#uxContextToggle');if(!panel||!btn)return;const lead=leadOf(c.lead_id),l=S.listings.find(x=>x.listing_id===c.listing_id),st=cstate(c);
+ panel.innerHTML='<div class="ux-context-head"><h3>Харилцагчийн мэдээлэл</h3><button class="btn sm ghost" type="button" id="uxContextClose" aria-label="Мэдээлэл хураах">×</button></div>'+
+ '<div><b>'+esc(convName(c))+'</b><p style="margin:6px 0">'+chip(st)+'</p>'+(!isTest(c)?wfScorePill(wfConvScore(c)):'')+'</div>'+
+ '<dl><dt>Суваг</dt><dd>'+esc(chan(c)[0])+'</dd><dt>Утас</dt><dd>'+(lead?.phone?'<a href="tel:'+esc(lead.phone)+'">'+esc(lead.phone)+'</a>':'Бүртгээгүй')+'</dd><dt>Сонирхсон байр</dt><dd>'+esc(l?.title||'Тодорхойгүй')+'</dd>'+
+ (lead?'<dt>Төсөв</dt><dd>'+esc(sat(lead.budget))+'</dd><dt>Хүссэн дүүрэг</dt><dd>'+esc(lead.district_pref||'Тодорхойгүй')+'</dd><dt>Дараагийн алхам</dt><dd>'+esc(wfNext(lead).title)+'</dd>':'<dt>Бүртгэл</dt><dd>Худалдан авагчийн карттай холбоогүй</dd>')+'</dl>'+
+ '<div class="ux-context-actions">'+(lead?'<button class="btn sm pri" id="wfChatLead">Худалдан авагчийн карт</button><button class="btn sm" id="wfChatTask">Дараагийн ажил товлох</button>':'')+(l?'<button class="btn sm" id="uxContextListing">Зарын мэдээлэл</button>':'')+'</div>';
+ const toggle=open=>{S.uxChatContext=open;panel.hidden=!open;$('.cw').classList.toggle('ux-context-open',open);btn.setAttribute('aria-expanded',String(open));};
+ const isWide=matchMedia('(min-width:1500px)').matches;toggle(S.uxChatContext??isWide);
+ btn.onclick=()=>toggle(panel.hidden);$('#uxContextClose').onclick=()=>{toggle(false);btn.focus();};
+ if($('#uxContextListing'))$('#uxContextListing').onclick=()=>listingDlg(l.listing_id);
+}
+function uxListingWizard(){
+ const form=$('#lfm'),grid=form?.querySelector('.grid');if(!grid)return;const [a,b,c]=RealtyUX.splitGrid(grid,[['title','district','address','area_m2','rooms','building_floors','floor','condition'],['price','rule','status','code','accepts_cash','payment_terms','certificate_ready'],['__map','owner_id','description']]);
+ RealtyUX.wizard(form,[{title:'Байрны үндсэн мэдээлэл',nodes:[a]},{title:'Үнэ ба төлбөр',nodes:[b]},{title:'Байршил ба өмчлөгч',nodes:[c]}],[['Зарын гарчиг','title'],['Дүүрэг','district'],['Талбай','area_m2',v=>v+' м²'],['Өрөө','rooms',v=>v+' өрөө'],['Үнэ','price',v=>v+' сая ₮'],['Үнийн дүрэм','rule'],['Төлөв','status'],['Байр өмчлөгч','owner_id']]);
+}
+function uxLeadWizard(){
+ const form=$('#ldf'),grid=form?.querySelector('.grid');if(!grid)return;
+ const [a,b,c]=RealtyUX.splitGrid(grid,[['full_name','phone','source','stage'],['budget','district_pref','rooms_pref','__map','pref_radius_km'],['pay_methods']]);
+ RealtyUX.wizard(form,[{title:'Харилцагчийн мэдээлэл',nodes:[a]},{title:'Хайж буй байр',nodes:[b]},{title:'Төлбөрийн нөхцөл',nodes:[c]}],[['Нэр','full_name'],['Утас','phone'],['Эх сурвалж','source'],['Шат','stage'],['Төсөв','budget',v=>v+' сая ₮'],['Дүүрэг','district_pref'],['Өрөө','rooms_pref']]);
+}
+function uxOwnerWizard(){
+ const form=$('#of');if(!form)return;const grids=[...form.children].filter(n=>n.classList.contains('grid')),radio=form.querySelector('[role=radiogroup]');if(grids.length!==3)return;
+ const [owner,contract]=RealtyUX.splitGrid(grids[1],[['full_name','phone'],['contract_type','contract_no','contract_start','contract_end']]);
+ // Original headings are duplicated by the step headings.
+ [...form.children].filter(n=>n.tagName==='H3').forEach(n=>n.remove());
+ RealtyUX.wizard(form,[{title:'Байрны мэдээлэл',nodes:[radio,grids[0]]},{title:'Өмчлөгчийн мэдээлэл',nodes:[owner]},{title:'Гэрээ ба тэмдэглэл',nodes:[contract,$('#pBox'),grids[2]]}],[['Хаяг','address'],['Өрөө','rooms',v=>v+' өрөө'],['Талбай','area_m2',v=>v+' м²'],['Өмчлөгч','full_name'],['Утас','phone'],['Гэрээний төрөл','contract_type'],['Эхлэх','contract_start'],['Дуусах','contract_end']]);
+}
 
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg();});
 let recovering=location.hash.includes('type=recovery');
