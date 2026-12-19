@@ -1341,7 +1341,7 @@ async function loadAll(){
   const lids=new Set(S.leads.map(l=>l.lead_id));for(const n of qr.data||[]){const req=wfParseNote(n.body);if(req&&lids.has(n.lead_id)&&!S.requirements[n.lead_id])S.requirements[n.lead_id]=req;}}catch(e){console.warn('requirements',e);}}
   S.webNo={};S.convs.filter(c=>!String(c.psid).startsWith('fb:')&&!isTest(c)&&!(c.lead_id&&S.leads.find(x=>x.lead_id===c.lead_id)?.full_name)).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at)).forEach((c,i)=>S.webNo[c.conv_id]=i+1);
   S.last={};for(const m of (ms.data||[]).slice().sort((a,b)=>new Date(a.sent_at)-new Date(b.sent_at))) S.last[m.conv_id]=m;
-  {const t0=new Date();t0.setHours(0,0,0,0);S.botToday=(ms.data||[]).filter(m=>m.sender==='bot'&&new Date(m.sent_at)>=t0).length;}
+  {const t0=new Date();t0.setHours(0,0,0,0);S.botToday=(ms.data||[]).filter(m=>m.sender==='bot'&&new Date(m.sent_at)>=t0&&!isTest(S.convs.find(c=>c.conv_id===m.conv_id)||{psid:''})).length;}
   // Messenger-ээр бичсэн хүний нэрийг Facebook-ээс нэг удаа татаж хадгална
   if(!S.namesTried&&S.convs.some(c=>String(c.psid).startsWith('fb:')&&!c.display_name)){S.namesTried=true;
     try{const r=await callFn({action:'fb_names'});if(r.updated){const cv2=await sb.from('conversation').select('*').order('started_at',{ascending:false}).limit(1000);if(!cv2.error)S.convs=cv2.data;}}catch(e){console.warn('fb_names',e);}}
@@ -1426,7 +1426,7 @@ const MPRIM=['home','chats','deals','viewings'];
 const waitingConvs=()=>S.convs.filter(c=>c.state==='handover'&&S.last[c.conv_id]?.sender!=='agent');
 const reqViewings=()=>S.viewings.filter(v=>v.status==='requested'&&new Date(v.end_at)>new Date());
 const late=l=>!isDone(l.stage)&&(l.last_contact_at==null||daysAgo(l.last_contact_at)>=3);
-function badges(){return {chats:waitingConvs().length,deals:S.leads.filter(l=>l.stage==='new').length,viewings:reqViewings().length,tasks:typeof dueNow==='function'?dueNow().length:0};}
+function badges(){return {chats:waitingConvs().filter(c=>!isTest(c)).length,deals:S.leads.filter(l=>l.stage==='new').length,viewings:reqViewings().length,tasks:typeof dueNow==='function'?dueNow().length:0};}
 // ---- Facebook хуудас холбох (агент бүр өөрийн хуудсаа) ----
 const FB_APP='1194193739735008';
 function fbSdk(){return new Promise((ok,no)=>{if(window.FB)return ok(window.FB);
@@ -1586,7 +1586,7 @@ function vHome(){
   $('#main').innerHTML=`<div class="hello"><div><h1>${greet}${first?', '+esc(first):''}</h1><p>${mnDate(now)} · ${total?`Танд анхаарах <b>${total}</b> ажил байна`:'Яаралтай ажил алга. Сайхан өдөр өнгөрүүлээрэй!'}</p></div>
   <div class="sum"><div><b>${tv.length}</b><span>Өнөөдрийн үзлэг</span></div><div><b>${S.listings.filter(l=>l.status==='active').length}</b><span>Зарагдаж буй байр</span></div><div><b>${aiConvs}</b><span>AI горимтой эсвэл хаагдсан чат</span></div></div></div>
   <div class="tasks">
-  ${box('warn','chat','Таны хариуг хүлээж буй чат',wait.length,'AI туслах эдгээр асуултад хариулах эрхгүй (үнэ тохиролцох, гэрээ г.м) тул танд шилжүүлсэн. Жинхэнэ харилцагчийн чат эхэнд харагдана.',
+  ${box('warn','chat','Таны хариуг хүлээж буй чат',wait.length,'AI туслах эдгээр асуултад хариулах эрхгүй (үнэ тохиролцох, гэрээ г.м) тул танд шилжүүлсэн. Туршилтын чат энэ жагсаалтад ороогүй.',
     (S.waitAll?wait:wait.slice(0,5)).map(c=>`<div class="row"><div class="av">${esc(initials(convName(c)))}</div><div class="grow"><b>${esc(convName(c))} ${chanChip(c)}</b><small class="muted">${shortT(lastAt(c))} · ${esc((c.summary||S.last[c.conv_id]?.body||'').replace(/^Агентад шилжсэн:\s*/,'').slice(0,90))}</small></div><button class="btn sm pri" data-chat="${c.conv_id}">Хариулах</button></div>`).join('')
     +(wait.length>5?`<button class="btn sm ghost more5" data-wall="1">${S.waitAll?'Хураах ▴':`Бусад ${wait.length-5} чатыг харах ▾`}</button>`:''),'Хариу хүлээж буй чат алга')}
   ${box('warn','cal','Баталгаажуулах үзлэг',req.length,'Харилцагч чатаар цаг сонгосон. Утсаар холбогдож баталгаажуулаад "Баталгаажуулах" дарна уу.',
@@ -1642,7 +1642,7 @@ async function vChats(){
     else{hidden=list.length-keep.length;list=keep;}}
   let prevDay='';const items=list.map(c=>{const lm=S.last[c.conv_id];const d=lastAt(c);const dh=!['wait','priority'].includes(f.sort)&&dayKey(d)!==prevDay?`<div class="dayh">${relDay(d)}</div>`:'';prevDay=dayKey(d);
     return dh+`<div class="ci ${S.openConv===c.conv_id?'on':''}" data-c="${c.conv_id}"><div class="av">${esc(initials(convName(c)))}</div><div class="grow"><b>${esc(convName(c))}</b><small>${esc(lm?((lm.sender==='customer'?'':lm.sender==='bot'?'AI: ':'Та: ')+lm.body.split('\n')[0]):lname(c.listing_id))}</small></div><div class="side"><span class="tm">${shortT(d)}</span>${chip(cstate(c))}${!isTest(c)?wfScorePill(wfConvScore(c)):''}<span class="chip ${chan(c)[1]}" style="font-size:11px;padding:1px 8px">${chan(c)[0]}</span></div></div>`;}).join('');
-  $('#main').innerHTML=head('Чат'+helpBtn('chats'),`Харилцагчидтай AI туслахын ярьсан бүх яриа. ${w?`<b style="color:var(--warn)">${w} яриа таны хариуг хүлээж байна.</b>`:'Бүх ярианд хариулсан байна.'}`,
+  $('#main').innerHTML=head('Чат'+helpBtn('chats'),`Messenger болон вэб чатаар харилцагчтай өрнөсөн яриа. ${w?`<b style="color:var(--warn)">${w} яриа таны хариуг хүлээж байна.</b>`:'Бүх ярианд хариулсан байна.'}`,
     `<button class="btn" id="rc">${I('refresh')}Шинэчлэх</button>`)+
   `<div class="cbar"><div><label for="cq">Хайх</label><input id="cq" value="${esc(f.q)}" placeholder="Нэр эсвэл мессежээр хайх"></div>
    <div><label for="cch">Суваг</label><select id="cch"><option value="">Үндсэн сувгууд</option><option value="all" ${f.ch==='all'?'selected':''}>Бүх суваг</option><option value="fb" ${f.ch==='fb'?'selected':''}>Messenger</option><option value="web" ${f.ch==='web'?'selected':''}>Вэб чат</option><option value="test" ${f.ch==='test'?'selected':''}>Туршилтын чат</option></select></div>
@@ -1979,13 +1979,13 @@ document.addEventListener('submit',e=>{const f=e.target;if(!f.closest('#dlgBody,
   setTimeout(restore,8000);},true);
 // Автомат шинэчлэлт: 45 секунд тутам, шинэ мессеж ирвэл мэдэгдэнэ
 const SYNC={at:null,busy:false};
-function lastCustomerMsgAt(){let m=0;for(const k in S.last){const x=S.last[k];if(x.sender==='customer'){const t=+new Date(x.sent_at);if(t>m)m=t;}}return m;}
+function lastCustomerMsgAt(){let m=0;for(const k in S.last){const x=S.last[k];if(x.sender==='customer'&&!isTest(S.convs.find(c=>c.conv_id===x.conv_id)||{psid:''})){const t=+new Date(x.sent_at);if(t>m)m=t;}}return m;}
 async function autoSync(manual){if(SYNC.busy||!S.agent)return;if(!manual&&(document.visibilityState!=='visible'||$('#dlg').open||(typeof AI!=='undefined'&&AI.busy)))return;
-  SYNC.busy=true;const prevT=lastCustomerMsgAt();const prevW=waitingConvs().length;
+  SYNC.busy=true;const prevT=lastCustomerMsgAt();const prevW=waitingConvs().filter(c=>!isTest(c)).length;
   try{await loadAll();SYNC.at=new Date();const nw=Object.values(S.last).filter(x=>x.sender==='customer'&&+new Date(x.sent_at)>prevT&&!isTest(S.convs.find(c=>c.conv_id===x.conv_id)||{psid:''})).length;
     const a=document.activeElement;const typing=a&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;
     if(typing){$('#nav')&&renderNavOnly();}else render();
-    if(nw&&prevT)toast(`${nw} шинэ мессеж ирлээ`,{act:'Харах',fn:()=>go('chats')});else if(waitingConvs().length>prevW)toast('Танд шинэ чат шилжлээ',{act:'Харах',fn:()=>go('chats')});}
+    if(nw&&prevT)toast(`${nw} шинэ мессеж ирлээ`,{act:'Харах',fn:()=>go('chats')});else if(waitingConvs().filter(c=>!isTest(c)).length>prevW)toast('Танд шинэ чат шилжлээ',{act:'Харах',fn:()=>go('chats')});}
   catch(e){console.warn('sync',e);}finally{SYNC.busy=false;syncLabel();}}
 function renderNavOnly(){const m=$('#main').innerHTML;const oc=$('#main').onclick,ok=$('#main').onkeydown;render.navOnly=true;try{render();}finally{render.navOnly=false;}}
 function syncLabel(){const el=$('#syncL');if(!el)return;el.innerHTML=navigator.onLine?`<span class="dot ok"></span>Шинэчилсэн ${SYNC.at?fmtT(SYNC.at):''}`:`<span class="dot bad"></span>Интернет тасарсан`;}
@@ -2307,7 +2307,7 @@ async function vReports(){
    <div class="card kpi"><span>Таны хариулах хурд</span><b>${fmtDur(med(ag))}</b><small>${ag.length?`Голч утга, ${ag.length} хариулт`:'Энэ хугацаанд та чатаар хариулаагүй'}</small></div>
    <div class="card kpi"><span>Агентад шилжээгүй чат</span><b>${cs.length?Math.round((cs.length-ho)/cs.length*100):0}%</b><small>${cs.length-ho} / ${cs.length} чат танд шилжээгүй</small></div></div>
   <div class="rgrid"><section class="card"><h3 class="rh">Харилцагчаас хэлцэл хүртэл</h3><p class="hint">Сонгосон хугацаанд эхэлсэн чаттай холбогдсон худалдан авагчдыг дараагийн шатуудаар нь харуулна. Эхний алхам нь ярианы тоо, дараагийн алхмууд нь давхардалгүй худалдан авагчийн тоо юм. Иймээс эхний хувь нь шууд харилцагчийн хөрвөлтийн хувь биш.</p>
-    ${fun.map(([a,n,h],i)=>`<div class="fun"><div class="fl"><b>${a}</b><small>${h}</small></div><div class="fb"><span style="width:${Math.max(2,n/mx*100)}%"></span></div><div class="fn"><b>${n}</b>${i&&fun[i-1][1]?`<small title="Өмнөх алхамд үлдсэн ${fun[i-1][1]} хүнээс ${n} нь энэ алхамд хүрсэн">өмнөх алхмын ${Math.round(n/fun[i-1][1]*100)}%</small>`:''}</div></div>`).join('')}</section>
+    ${fun.map(([a,n,h],i)=>`<div class="fun"><div class="fl"><b>${a}</b><small>${h}</small></div><div class="fb"><span style="width:${Math.max(2,n/mx*100)}%"></span></div><div class="fn"><b>${n}</b>${i&&fun[i-1][1]?`<small title="Өмнөх алхмын ${fun[i-1][1]} бүртгэлээс ${n} нь энэ алхамд хүрсэн">өмнөх алхмын ${Math.round(n/fun[i-1][1]*100)}%</small>`:''}</div></div>`).join('')}</section>
    <section class="card"><h3 class="rh">Харилцагчид юуг хамгийн их асууж байна</h3><p class="hint">Мессеж бүрийг AI туслах сэдвээр ангилсан. Их асуудаг мэдээллийг зарын тайлбартаа тодорхой бичээрэй.</p>
     ${cats.length?cats.map(([k,n])=>`<div class="fun"><div class="fl"><b>${CATN[k]||k}</b></div><div class="fb gold"><span style="width:${n/cmx*100}%"></span></div><div class="fn"><b>${n}</b></div></div>`).join(''):'<p class="muted">Энэ хугацаанд мессеж алга.</p>'}</section>
    <section class="card"><h3 class="rh">Танд шилжүүлсэн шалтгаан ${helpBtn('handover')}</h3><p class="hint">AI туслах хариулах эрхгүй гэж үзсэн асуултууд.</p>
@@ -3927,7 +3927,7 @@ function vBuyers(){
 }
 function wfPriorityItems(){
  const rows=[],now=new Date(),add=(score,title,why,type,id)=>rows.push({score,title,why,type,id});
- waitingConvs().filter(c=>!isTest(c)).forEach(c=>{const s=wfConvScore(c);add(75+s.score*.25,'Хариулах: '+convName(c),s.reasons[0]||'Таны хариуг хүлээж байна','chat',c.conv_id)});
+ waitingConvs().filter(c=>!isTest(c)).forEach(c=>{const s=wfConvScore(c);add(75+s.score*.25,'Хариулах: '+convName(c),'Таны хариуг хүлээж байна'+(c.summary?' · '+c.summary.replace(/^Агентад шилжсэн:\s*/,'').slice(0,120):''),'chat',c.conv_id)});
  reqViewings().forEach(v=>add(new Date(v.start_at)-now<864e5?99:86,'Үзлэг баталгаажуулах: '+leadName(v.lead_id),md(v.start_at)+' '+fmtT(v.start_at)+' · '+lname(v.listing_id),'view',v.viewing_id));
  dueNow().forEach(t=>add(WF.taskPriority(t,now),t.title,t.due_at&&new Date(t.due_at)<now?'Хугацаа хэтэрсэн · '+fmtDT(t.due_at):'Өнөөдрийн даалгавар','task',t.task_id));
  S.owners.forEach(o=>{if(!o.contract_end)return;const left=Math.ceil((new Date(o.contract_end+'T23:59:59')-now)/864e5);if(left<=30)add(left<=3?95:left<=7?82:65,'Гэрээний хугацаа: '+(o.full_name||oAddr(o)),left<0?'Гэрээ дууссан':left+' хоног үлдсэн','owner',o.owner_id)});
@@ -3942,8 +3942,9 @@ const wfCompareIds=new Set();let wfCompareAgent=null;
 function wfCover(l){const p=photosOf(l.listing_id)[0];return p?'<img class="wf-cover" src="'+esc(p.file_url)+'" alt="'+esc(l.title)+'" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="wf-nophoto" hidden>'+I('bld')+'Зураг ачаалагдсангүй</div>':'<div class="wf-nophoto">'+I('bld')+'Байрны зураг оруулаагүй</div>';}
 function wfComparisonDlg(){const ls=S.listings.filter(l=>wfCompareIds.has(l.listing_id));if(ls.length<2)return toast('Харьцуулахын тулд 2–4 байр сонгоно уу.',{err:true});
  const props=[['Үнэ',l=>sat(l.price)],['Дүүрэг, хаяг',l=>[l.district,l.address].filter(Boolean).join(' · ')],['Талбай',l=>l.area_m2?l.area_m2+' м²':'—'],['Өрөө',l=>l.rooms||'—'],['Давхар',l=>floorTxt(l)||'—'],['Нэг м²-ийн үнэ',l=>mnt(WF.pricePerM2(l))],['Төлбөрийн нөхцөл',l=>payTxt(l)],['Гэрчилгээ',l=>l.certificate_ready?'Бэлэн':'Тодорхойгүй / бэлэн биш'],['Төлөв',l=>LSTAT[l.status]?.[0]||'—']];
- openDlg('<h2>Байрны харьцуулалт</h2><p class="sub">Зарын бүртгэлд байгаа мэдээлэл. Дотоод хэрэглээнд үнийг бүрэн харуулна.</p><div class="wf-tablewrap"><table class="wf-table wf-compare"><thead><tr><th>Үзүүлэлт</th>'+ls.map(l=>'<th>'+esc(l.title)+'</th>').join('')+'</tr></thead><tbody>'+props.map(([n,fn])=>'<tr><th>'+n+'</th>'+ls.map(l=>'<td>'+esc(fn(l))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="acts"><button class="btn" id="wfCmpCopy">'+I('copy')+'Хуваалцах текст хуулах</button><button class="btn" id="wfCmpClose">Хаах</button></div>',true);
- $('#wfCmpClose').onclick=closeDlg;$('#wfCmpCopy').onclick=()=>copyText(ls.map(l=>[l.title,...props.map(([n,fn])=>n+': '+(n==='Үнэ'||n==='Нэг м²-ийн үнэ'?(S.policies.find(p=>p.listing_id===l.listing_id&&p.field_name==='price')?.rule||'private')==='direct'?fn(l):'Агентаас лавлана уу':fn(l)))].join('\n')).join('\n\n'));
+ openDlg('<h2>Байрны харьцуулалт</h2><p class="sub">Зарын бүртгэлд байгаа мэдээлэл. Дотоод хэрэглээнд үнийг бүрэн харуулна.</p><div class="wf-tablewrap"><table class="wf-table wf-compare"><thead><tr><th>Үзүүлэлт</th>'+ls.map(l=>'<th>'+esc(l.title)+'</th>').join('')+'</tr></thead><tbody>'+props.map(([n,fn])=>'<tr><th>'+n+'</th>'+ls.map(l=>'<td>'+esc(fn(l))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="acts"><button class="btn" id="wfCmpCopy">'+I('copy')+'Хуваалцах мэдээллийг харах</button><button class="btn" id="wfCmpClose">Хаах</button></div>',true);
+ $('#wfCmpClose').onclick=closeDlg;$('#wfCmpCopy').onclick=()=>{const txt=ls.map(l=>[l.title,...props.map(([n,fn])=>n+': '+((n==='Үнэ'||n==='Нэг м²-ийн үнэ')&&(S.policies.find(p=>p.listing_id===l.listing_id&&p.field_name==='price')?.rule||'private')!=='direct'?'Агентаас лавлана уу':fn(l)))].join('\n')).join('\n\n');
+ openDlg('<h2>Хуваалцах мэдээлэл</h2><p class="sub">Үнийг шууд хэлэхээр тохируулаагүй зарын үнэ болон м²-ийн үнийг нууцалсан. Илгээхийн өмнө текстийг хянана уу.</p><textarea id="wfShareText" rows="14" style="width:100%" readonly>'+esc(txt)+'</textarea><div class="acts"><button class="btn" id="wfShareBack">Буцах</button><button class="btn pri" id="wfShareCopy">Хуулах</button></div>');$('#wfShareBack').onclick=wfComparisonDlg;$('#wfShareCopy').onclick=()=>copyText(txt);};
 }
 function wfListingToolbar(){if(wfCompareAgent!==S.agent.agent_id){wfCompareIds.clear();wfCompareAgent=S.agent.agent_id;}for(const id of wfCompareIds)if(!S.listings.some(l=>l.listing_id===id))wfCompareIds.delete(id);const toolbar=document.createElement('div');toolbar.className='wf-toolbar';toolbar.innerHTML='<button class="btn" id="wfCmpBtn">'+I('grid')+'Харьцуулах ('+wfCompareIds.size+'/4)</button><button class="btn" id="wfCmpClear">Сонголт арилгах</button><button class="btn" id="wfCma">'+I('chart')+'Үнийн жишиг</button><span class="muted">2–4 байр сонгож харьцуулна.</span>';$('.filters').after(toolbar);
  $('#wfCmpBtn').onclick=wfComparisonDlg;$('#wfCmpClear').onclick=()=>{wfCompareIds.clear();vListings();};$('#wfCma').onclick=wfCmaDlg;
