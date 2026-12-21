@@ -1,20 +1,13 @@
 /* Demo Realty — shared visual system. Existing tokens, themes and data states are retained. */
 :root {
- --ux-radius:16px; --ux-control:10px; --ux-gap:16px; --ux-border:var(--line);
+ --ux-radius:24px; --ux-control:12px; --ux-gap:16px; --ux-border:var(--line);
  --ux-hover:color-mix(in srgb,var(--accent) 7%,var(--card));
  --ux-panel:var(--card); --ux-raised:var(--soft); --ux-focus:var(--accent);
- --r:16px; --bg:#f4f6fa; --card:#fff; --ink:#172033; --ink2:#374151; --mut:#58667b; --line:#dce2ec; --line2:#b9c4d4; --soft:#edf1f7; --side:#fff; --sh:0 2px 8px #24324a08;
-}
-html[data-m=dark]{
- --bg:#10141d;--card:#191f2b;--ink:#f2f5fb;--ink2:#d5dfec;--mut:#adb9ca;
- --line:#353e50;--line2:#546177;--soft:#222b3a;--side:#151a24;
- --top:var(--side);--top2:var(--soft);--topink:var(--mut);
- --al:color-mix(in srgb,var(--accent) 20%,var(--card));--sh:0 2px 8px #0002;
 }
 body{font-size:14px;line-height:1.5;color:var(--ink)}
 #main{min-width:0;overflow-wrap:break-word}
 #main .ph{gap:12px 20px;margin-bottom:20px;align-items:flex-start}
-#main .ph h1,#main .hello h1{font-size:clamp(26px,2.7vw,34px);line-height:1.16;letter-spacing:-.035em;margin-bottom:4px}
+#main .ph h1{font-size:clamp(26px,3vw,38px);line-height:1.16;letter-spacing:-.035em;margin-bottom:4px}
 #main .ph p,#main .hello p{font-size:14px;line-height:1.55;margin:5px 0;color:var(--mut)}
 #main h3{line-height:1.35;letter-spacing:-.015em}
 #main .muted,#main small,.dlg .sub{line-height:1.5}
@@ -56,58 +49,45 @@ body{font-size:14px;line-height:1.5;color:var(--ink)}
 #main .wf-row small{color:var(--mut)}
 /* Sidebar: only the navigation area scrolls; actions stay within reach. */
 @media(min-width:901px){
- #app .shell{grid-template-columns:236px minmax(0,1fr)!important}
- #app .shell>aside{width:236px!important;height:100dvh!important;overflow:hidden!important;scrollbar-gutter:auto!important;padding:16px 12px 12px!important;gap:5px!important;border-right:1px solid var(--line)}
+ #app .shell{grid-template-columns:248px minmax(0,1fr)!important}
+ #app .shell>aside{width:248px!important;height:100dvh!important;overflow:hidden!important;scrollbar-gutter:auto!important;padding:20px 15px 16px!important;gap:5px!important;border-right:1px solid var(--line)}
  #app .shell>aside>.apanel{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin!important;scrollbar-gutter:stable!important;overscroll-behavior:contain!important;padding:0 3px 0 0!important}
  #app .shell>aside>.apanel>.nav{height:auto!important;min-height:0!important;overflow:visible!important}
  #app .shell>aside .brand{margin:0 0 6px;padding:4px 5px}
  #app .shell>aside .newb,#app .shell>aside .qsb{margin-bottom:3px!important}
- #app .shell>aside .nav button{height:36px!important;font-size:14px}
+ #app .shell>aside .nav button{height:38px!important;font-size:14px}
  #app .shell>aside .navg{font-size:11px;color:var(--mut);margin-top:8px}
- #app .shell>aside .aist{padding:10px 12px!important;border-radius:12px!important;margin-top:4px!important}
+ #app .shell>aside .aist{padding:10px 12px!important;border-radius:18px!important;margin-top:4px!important}
  #app .shell>aside .aist small{font-size:11.5px;line-height:1.35}
  #app .shell>aside>.me{margin-top:3px!important;padding-top:6px}
- #app .shell>aside .me .tpop{left:244px!important}
+ #app .shell>aside .me .tpop{position:fixed!important;top:auto!important;bottom:10px!important;left:248px!important;right:auto!important;z-index:90}
  #app .shell>main{padding:28px clamp(20px,2.4vw,36px) 44px!important}
 }
-@media(max-width:900px){#main .ph h1,#main .hello h1{font-size:27px}#main .card{padding:16px}}
-/* Home: one clear work queue and schedule; detailed original actions remain available. */
-#main .hello{gap:14px!important;margin-bottom:18px!important}
-#main .hello .sum{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px!important}
-#main .hello .sum .ux-kpi{min-height:104px!important;padding:14px 16px!important;border-radius:var(--ux-radius)!important;gap:6px;cursor:pointer;text-align:left;color:var(--ink);background:var(--card)!important;border:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}
-#main .hello .sum .ux-kpi:hover{border-color:var(--accent);background:var(--ux-hover)!important}
-.ux-kpi-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
-.ux-kpi-top .i{width:19px;height:19px;color:var(--navy2)}
-#main .hello .sum .ux-kpi b{font-size:31px!important;line-height:1.15}
-#main .hello .sum .ux-kpi span{font-size:13px}
-.ux-homegrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start;gap:16px;margin-bottom:16px}
-#main .wf-priority{padding:18px;margin:0;gap:0}
-#main .wf-priority>.row{padding:0 0 12px;align-items:flex-start;flex-wrap:wrap}
-#main .wf-priority h3{font-size:17px;display:flex;gap:8px;align-items:center}
-#main .wf-priority>.row>.grow>small{font-size:12px}
-#main .wf-priority .wf-row{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
-#main .wf-priority .wf-row>.wf-pill{justify-self:start;margin-top:2px;font-size:11px}
-#main .wf-priority .wf-row b{font-size:14px;line-height:1.4;display:block}
-#main .wf-priority .wf-row small{font-size:12px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#main .wf-priority .wf-row .btn{min-width:64px;align-self:center;white-space:nowrap}
+@media(max-width:900px){#main .ph h1{font-size:27px}#main .card{padding:16px}}
+/* Original three-card dashboard; the cards still navigate to the corresponding page. */
+#main .hello .sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important}
+#main .hello .sum .ux-kpi{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;min-height:124px;gap:8px;padding:20px;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit;box-shadow:var(--sh)}
+#main .hello .sum .ux-kpi::after{content:'';position:absolute;width:120px;height:120px;border-radius:40%;right:-38px;top:-36px;background:radial-gradient(circle at 40% 50%,var(--metric),transparent 70%);filter:blur(9px);opacity:.34;z-index:-1;pointer-events:none}
+#main .hello .sum .ux-kpi:nth-child(1){--metric:var(--sky)}
+#main .hello .sum .ux-kpi:nth-child(2){--metric:var(--lime)}
+#main .hello .sum .ux-kpi:nth-child(3){--metric:var(--violet)}
+#main .hello .sum .ux-kpi:hover{border-color:var(--accent)}
+#main .wf-priority{margin:18px 0;gap:0}
+#main .wf-priority>.row{padding:0 0 12px;align-items:center;flex-wrap:wrap}
+#main .wf-priority h3{font-size:17px}
+#main .wf-priority .wf-row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+#main .wf-priority .wf-row>.wf-pill{justify-self:start}
+#main .wf-priority .wf-row b{display:block}
 #main .wf-priority #wfShowAll{margin:10px 0 0;justify-self:center}
-.ux-schedule{display:grid;gap:12px;min-width:0}
-.ux-schedule .task{padding:16px;min-width:0}
-.ux-schedule .task h3{display:flex;align-items:center;gap:8px;font-size:16px;flex-wrap:wrap}
-.ux-schedule .task .hint{font-size:12px;margin:5px 0 10px}
-.ux-schedule .task .week{gap:4px}
-.ux-schedule .week button{padding:8px 2px;min-width:0;border-radius:10px}
-.ux-schedule .week button b{font-size:18px}.ux-schedule .week button span{font-size:11px}
-#main .tasks.ux-secondary{gap:14px}
-#main .tasks.ux-secondary .task{grid-column:span 6}
-.ux-allwork{margin-top:16px;border:1px solid var(--line);border-radius:var(--ux-radius);background:var(--card);padding:0 16px}
-.ux-allwork>summary{padding:15px 0;font-weight:650;cursor:pointer;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px}
-.ux-allwork>summary::after{content:'▾';margin-left:auto;color:var(--mut)}.ux-allwork[open]>summary::after{content:'▴'}
-.ux-allwork>.tasks{padding:0 0 16px}
-.ux-allwork .tasks .task{grid-column:span 6!important;background:var(--soft)!important;min-height:0}
-@media(max-width:1200px){.ux-homegrid{grid-template-columns:minmax(0,1.4fr) minmax(245px,1fr)}#main .wf-priority .wf-row{grid-template-columns:1fr auto;gap:5px 8px}#main .wf-priority .wf-row>.wf-pill{grid-column:1/-1} }
-@media(max-width:1050px){.ux-homegrid{grid-template-columns:1fr}.ux-schedule{grid-template-columns:1fr 1fr}.ux-schedule .task:first-child{grid-column:auto}}
-@media(max-width:650px){#main .hello .sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}#main .hello .sum .ux-kpi{min-height:90px!important;padding:11px!important}#main .hello .sum .ux-kpi b{font-size:25px!important}.ux-homegrid,.ux-schedule{grid-template-columns:1fr;gap:10px}#main .tasks.ux-secondary .task,.ux-allwork .tasks .task{grid-column:1/-1!important}.ux-allwork{padding:0 12px}}
+.crm-queue-count{font-size:13px;color:var(--mut)}
+@media(max-width:700px){
+ #main .hello .sum{gap:8px!important}
+ #main .hello .sum .ux-kpi{min-height:104px;padding:10px;border-radius:17px;gap:6px}
+ #main .hello .sum .ux-kpi b{font-size:26px!important}
+ #main .hello .sum .ux-kpi span{font-size:11px;overflow-wrap:anywhere}
+ #main .wf-priority .wf-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+ #main .wf-priority .wf-row>.wf-pill{grid-column:1/-1}
+}
 /* Inbox: structured rows, equal-height list and conversation, collapsible context. */
 [data-page=chats] #main .cbar{display:grid;grid-template-columns:minmax(180px,1.45fr) repeat(4,minmax(110px,1fr));gap:10px}
 [data-page=chats] .cw{position:relative;grid-template-columns:minmax(280px,32%) minmax(0,1fr);gap:12px;align-items:stretch}
@@ -200,30 +180,11 @@ body{font-size:14px;line-height:1.5;color:var(--ink)}
 .ux-step-review dl{margin:0;display:grid;grid-template-columns:minmax(100px,.7fr) 1fr;gap:8px;font-size:13px}
 .ux-step-review dt{color:var(--mut)}.ux-step-review dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
 @media(max-width:520px){.ux-stepnav{gap:4px}.ux-stepnav button{flex-direction:column;justify-content:center;text-align:center;gap:4px;font-size:10.5px;padding:6px;min-height:66px}.ux-stepnav button span{width:22px;height:22px}.ux-step-actions{flex-wrap:wrap}.ux-step-panel>.grid{gap:12px}.ux-step-review dl{grid-template-columns:1fr;gap:4px}.ux-step-review dd{margin-bottom:8px}}
-/* Calendar belongs to the same system: restrained tinted glass over the current theme. */
-#main .rcal{--glass-text:var(--ink);--glass-muted:var(--mut);--glass-line:var(--line);--glass:color-mix(in srgb,var(--card) 91%,transparent);--glass-strong:var(--card);color:var(--ink);color-scheme:inherit;font-family:inherit;background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 13%,var(--bg)),var(--bg) 62%,color-mix(in srgb,var(--accent) 6%,var(--bg)));border:1px solid var(--line);border-radius:var(--ux-radius);box-shadow:none;gap:12px;padding:12px}
-#main .rcal-left,#main .rcal-right{background:var(--glass);border:1px solid var(--line);box-shadow:var(--sh);border-radius:14px;backdrop-filter:blur(18px)}
-#main .rcal .rc-btn,#main .rcal .rc-arrow,#main .rc-outside button,#main .rcal .rc-mobile-days button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:9px}
-#main .rcal .rc-btn.pri,#main .rcal .rc-mobile-days button[aria-pressed=true],#main .rc-mini button.rc-today,#main .rc-headcell.rc-today b{background:var(--action);color:#fff;border-color:var(--action)}
-#main .rc-mini button.rc-weekmark:not(.rc-today){background:var(--al)}#main .rc-mini button.rc-out{color:var(--mut);opacity:.65}
-#main .rc-mini button.rc-selected:not(.rc-today){outline-color:var(--accent)}#main .rc-mini button:hover:not(.rc-today){background:var(--al);color:var(--ink)}
-#main .rc-quick input{background:var(--card);color:var(--ink);border-color:var(--line)}
-#main .rc-quick input::placeholder,#main .rc-time,#main .rc-feedback,#main .rc-help{color:var(--mut)!important}
-#main .rc-next{background:var(--al);border:1px solid var(--line);color:var(--ink)}
-#main .rc-next h3,#main .rc-next p,#main .rc-next button,#main .rc-next small{color:var(--ink)!important}
-#main .rc-week{background:var(--card);border-color:var(--line);border-radius:12px}
-#main .rc-col{background-image:linear-gradient(to bottom,var(--line) 1px,transparent 1px),linear-gradient(to bottom,transparent 27px,color-mix(in srgb,var(--line) 48%,transparent) 28px,transparent 29px)}
-#main .rc-col.rc-drop{background-color:var(--al)}
-#main .rc-event{box-shadow:none!important;border:1px solid color-mix(in srgb,var(--ec) 85%,white);padding:3px 5px;line-height:1.15;border-radius:6px;gap:1px}
-#main .rc-event b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#main .rc-event small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#main .rcal .rc-mobile-days button{min-width:42px}
-#main .rc-headcell.rc-today{background:var(--al)}
 /* Pipeline, reporting, copilot. */
 #main .kb{padding:0 0 12px;gap:10px;scrollbar-width:thin}
 #main .kcol{flex:0 0 clamp(218px,22%,255px);min-width:0;padding:0;background:var(--soft)!important}
-#main .kcol>header{padding:13px 12px;background:var(--soft);border-top-left-radius:var(--ux-radius);border-top-right-radius:var(--ux-radius)}
-#main .kcol .kc{padding:12px;border-radius:12px;box-shadow:none;line-height:1.4}
+#main .kcol>header{padding:13px 12px;background:var(--card);border-top-left-radius:var(--ux-radius);border-top-right-radius:var(--ux-radius)}
+#main .kcol .kc{padding:12px;border-radius:14px;box-shadow:var(--sh);line-height:1.4}
 #main .kcol .kc small{font-size:12px}
 #main .kcol .kc .kimg{height:82px;width:100%;object-fit:cover}
 #main .kcol .kc .kt{flex-wrap:wrap;gap:5px}
@@ -244,8 +205,6 @@ body{font-size:14px;line-height:1.5;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){#app *,#dlg *,#aiP *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* Hidden controls and nested elements must not be promoted to cards. */
 .ux-step-actions[hidden],.ux-step-actions>[hidden],.ux-step-hidden[hidden],.ux-secondary[hidden]{display:none!important}
-#main .hello .sum .ux-kpi .ux-kpi-top{display:flex;min-height:0;align-items:center;justify-content:space-between;width:100%;gap:8px}
-#main .hello .sum .ux-kpi .ux-kpi-top>span{font-size:13px;color:var(--mut)}
 #main .ux-list-body h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #main .ux-list-body>.muted{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .ux-step-panel label.ux-required::after{content:' *';color:var(--bad);font-weight:700}
