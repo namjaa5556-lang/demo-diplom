@@ -32,6 +32,8 @@
 .rc-categories{display:grid;gap:8px}
 .rc-categories label{display:flex;gap:9px;margin:0;color:var(--glass-text);font-size:12.5px;align-items:center;cursor:pointer}
 .rc-categories input{min-height:0;width:16px;height:16px;accent-color:var(--cc);flex:none;margin:0}
+/* Keep the glass calendar readable independently of the global dark/light UI. The ID scope also overrides shared form label colors. */
+#main .rcal .rc-categories label{color:var(--glass-text)}
 .rc-categories label span{flex:1}.rc-categories label strong{font-size:11px;font-weight:600;color:var(--glass-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rc-next{background:#26233e;color:#fff;border-radius:17px;padding:15px;min-height:98px;margin-top:auto}
 .rc-next h3,.rc-next p{color:#fff}.rc-next small{display:block;color:#d7cfe9;font-size:11px;margin:5px 0}
@@ -41,7 +43,7 @@
 .rc-head .rc-btn{flex:none}
 .rc-quick{display:flex;gap:6px;margin-bottom:6px}
 .rc-quick input{background:var(--glass-strong);border:1px solid #fff;color:var(--glass-text);font-family:inherit;font-size:13px;min-height:42px;border-radius:11px;flex:1;width:100%}
-.rc-quick input::placeholder{color:#595168;opacity:1}
+#main .rcal .rc-quick input::placeholder{color:var(--glass-muted);opacity:1}
 .rc-feedback{color:#413858;min-height:20px;font-size:12px;margin:4px 0 10px;font-weight:600}
 .rc-week{--hour:56px;--rowheight:616px;display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));border:1px solid #fff;background:#ffffff2c;border-radius:16px;overflow:hidden}
 .rc-headcell{min-height:60px;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-bottom:1px solid var(--glass-line);border-right:1px solid var(--glass-line);font-size:11px;color:var(--glass-muted);text-align:center;line-height:1.25}
